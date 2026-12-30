@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# made by scripts/printers.mjs
+public/printers/*.json linguist-generated -diff

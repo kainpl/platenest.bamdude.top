@@ -1,0 +1,50 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# one release after another: a half copied one is never cut off
+concurrency:
+  group: deploy
+
+permissions:
+  contents: read
+
+jobs:
+  # Everything is built and checked on GitHub's computers. The server gets ready files and runs nothing from npm.
+  site:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: site
+    # the runner on the web server, see deploy/README.md
+    runs-on: [self-hosted, linux, platenest-deploy]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: deploy
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: dist
+      - run: bash deploy/publish.sh dist /var/www/platenest.bamdude.top
+      - name: Clear the cache of Cloudflare
+        env:
+          ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$ZONE" ] || [ -z "$TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_ZONE_ID or CLOUDFLARE_API_TOKEN is not set, the cache was not cleared"
+            exit 0
+          fi
+          # this address only: the zone holds the other sites too
+          curl -sS --fail-with-body --retry 3 --max-time 30 \
+            "https://api.cloudflare.com/client/v4/zones/$ZONE/purge_cache" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            --data '{"hosts":["platenest.bamdude.top"]}'
+      - run: bash deploy/check.sh dist
