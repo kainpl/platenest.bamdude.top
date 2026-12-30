@@ -22,6 +22,9 @@ const LEFT_OUT = new Set([
   'name', 'inherits', 'from', 'type', 'setting_id', 'base_id', 'instantiation', 'description', 'include',
   // a project of this site runs nothing on the person's computer; the makers name no script either, one of them an empty one
   'post_process',
+  // the addresses of the makers' own printers
+  'print_host', 'print_host_webui', 'printhost_apikey', 'printhost_authorization_type', 'printhost_cafile', 'printhost_password',
+  'printhost_port', 'printhost_ssl_ignore_revoke', 'printhost_user',
   'compatible_printers', 'compatible_printers_condition', 'compatible_prints', 'compatible_prints_condition',
 ]);
 const AREAS = ['printable_area', 'bed_exclude_area', 'wrapping_exclude_area'];

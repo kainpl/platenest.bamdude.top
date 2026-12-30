@@ -88,7 +88,7 @@ describe.each(index.makers.map((maker) => [maker.name, maker] as const))('%s', (
 
   test('values are strings or lists of strings, and nothing left out is there', () => {
     for (const values of [file.machine, file.process, file.filament].flatMap((group) => Object.values<Values>(group))) {
-      expect(LEFT_OUT.filter((key) => key in values)).toEqual([]);
+      expect(Object.keys(values).filter((key) => LEFT_OUT.includes(key) || /^print_?host/.test(key))).toEqual([]);
       const odd = Object.entries(values).filter(([, value]) => typeof value !== 'string' && !(Array.isArray(value) && value.every((v) => typeof v === 'string')));
       expect(odd).toEqual([]);
     }
