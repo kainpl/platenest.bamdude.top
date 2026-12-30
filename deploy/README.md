@@ -23,7 +23,7 @@ The runner takes jobs from `main` only. To go back to an older release, revert o
 
 ## Setting it up, once
 
-The server is an Ubuntu with nginx 1.25.1 or newer, rsync, and certbot with its Cloudflare plugin (`python3-certbot-dns-cloudflare`).
+The server is an Ubuntu with nginx 1.25.1 or newer, rsync, and certbot with its nginx plugin (`python3-certbot-nginx`).
 
 **1. Cloudflare.** An `A` record `platenest` with the address of the server, proxied. SSL/TLS mode *Full (strict)*. Nothing that puts a script of its own into the page: Rocket Loader and the automatic Web Analytics stay off, the policy of the site blocks them anyway.
 
@@ -34,11 +34,10 @@ sudo useradd --system --create-home --shell /bin/bash platenest-runner
 sudo install -d -m 755 -o platenest-runner -g platenest-runner /var/www/platenest.bamdude.top /var/www/platenest.bamdude.top/html
 ```
 
-**3. The certificate.** `/etc/letsencrypt/cloudflare.ini` (mode 600) holds `dns_cloudflare_api_token = …`, a token with *Zone → DNS → Edit* for this zone only. The proof is a DNS record, because Cloudflare answers for the address itself. certbot remembers all of this and renews the certificate on its own.
+**3. The certificate.** For the first one the DNS record has to be *DNS only* (grey): Cloudflare leads every visitor to https, and there is no certificate yet to answer with. After step 4 it is proxied again. Renewals go through Cloudflare, certbot does them on its own.
 
 ```bash
-sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials /etc/letsencrypt/cloudflare.ini \
-  --dns-cloudflare-propagation-seconds 30 --deploy-hook "systemctl reload nginx" -d platenest.bamdude.top
+sudo certbot certonly --nginx --deploy-hook "systemctl reload nginx" -d platenest.bamdude.top
 ```
 
 **4. nginx.** Again after every change of `nginx.conf`:
@@ -49,6 +48,8 @@ sudo curl -fsSL -o /etc/nginx/sites-available/platenest.bamdude.top \
 sudo ln -sf /etc/nginx/sites-available/platenest.bamdude.top /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+The first time, set the DNS record to proxied now and try a renewal: `sudo certbot renew --cert-name platenest.bamdude.top --dry-run`.
 
 **5. The runner.** *Settings → Actions → Runners → New self-hosted runner* shows the current version, its checksum and a token that is good for an hour. Label: `platenest-deploy`.
 
