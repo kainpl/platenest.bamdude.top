@@ -15,6 +15,7 @@ const copies = (count: number) => counted(count, 'копія', 'копії', 'к
 const studio = `Bambu Studio ${listed.sources.bambuStudio.slice(1)}`;
 const orca = `OrcaSlicer ${listed.sources.orcaSlicer.slice(1)}`;
 const models = counted(listed.models, 'модель', 'моделі', 'моделей');
+const custom = 'Свій принтер (розмір стола вручну)';
 const makers = counted(listed.makers.length, 'виробника', 'виробників', 'виробників');
 
 export const uk: Dictionary = {
@@ -77,12 +78,16 @@ export const uk: Dictionary = {
   printer: {
     title: 'Принтер',
     maker: 'Виробник',
+    custom,
     model: 'Модель',
     size: 'Діаметр сопла',
     millimetres: (size) => `${String(size).replace('.', ',')} мм`,
     nozzle: 'Друкувати',
     left: 'Лівим соплом',
     right: 'Правим соплом',
+    sides: { width: 'Ширина X, мм', depth: 'Глибина Y, мм', height: 'Висота Z, мм' },
+    sidesHint: 'Куди дістає сопло: прямокутник із нулем координат у лівому передньому куті.',
+    wrongSide: (least, most) => `Число від ${least} до ${most}`,
     failed: 'Профіль принтера не завантажився. Якщо не допоможе, перезавантажте сторінку.',
     retry: 'Спробувати ще раз',
   },
@@ -129,6 +134,8 @@ export const uk: Dictionary = {
     studioOnly: 'В OrcaSlicer немає цього принтера. Відкривайте проєкт у Bambu Studio.',
     check:
       'Перевірте в слайсері матеріал і процес: у проєкті стоять типові для принтера. Якщо цього принтера у вашому слайсері немає, він попередить, але проєкт відкриє. Щоб цього не було, спершу додайте принтер.',
+    checkCustom:
+      'У проєкті стоїть загальний профіль OrcaSlicer з вашим розміром стола, і його стартовий G-code не знає вашої машини. Перш ніж нарізати, оберіть у слайсері свій принтер, процес і матеріал. Якщо стіл там такого самого розміру, деталі лишаться на своїх місцях.',
     notCounted: 'Кайму й підтримки не враховано. Якщо вони вам потрібні, збільште відступ.',
     brim: (width) =>
       `Профіль цього принтера малює навколо кожної деталі кайму ${mm(width)} мм. Збільште відступ до ${mm(2 * width)} мм або вимкніть кайму у слайсері, інакше деталі будуть склеєні між собою.`,
@@ -166,6 +173,7 @@ export const uk: Dictionary = {
     printers: {
       title: 'Принтери',
       text: `${models} від ${makers}. Профілі принтерів Bambu Lab узято з ${studio}, решту – з ${orca}.`,
+      custom: `Вашого принтера тут немає або ви зібрали його самі? Оберіть замість виробника «${custom}», потім прошивку (Klipper, Marlin, RepRapFirmware чи Repetier) і впишіть розмір стола.`,
       missing: 'Стрічкових принтерів у списку немає, бо в них немає столів. Немає й тих, у чиєму профілі не названо процесу чи матеріалу для початку або чий профіль відмовляється нарізати сам OrcaSlicer.',
     },
     questionsTitle: 'Запитання',
@@ -192,7 +200,7 @@ export const uk: Dictionary = {
       },
       {
         question: 'З якими слайсерами й принтерами це працює?',
-        answer: `Проєкт відкривають Bambu Studio та OrcaSlicer. У списку ${models} принтерів від ${makers}, з профілів ${studio} та ${orca}.`,
+        answer: `Проєкт відкривають Bambu Studio та OrcaSlicer. У списку ${models} принтерів від ${makers}, з профілів ${studio} та ${orca}. Для будь-якого іншого впишіть розмір стола.`,
       },
       {
         question: 'Що є в проєкті?',

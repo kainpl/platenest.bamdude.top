@@ -78,6 +78,28 @@ test('60 + 40 copies in Ukrainian', async ({ page }) => {
   expect(copies).toEqual({ bracket: 60, lid: 40 });
 });
 
+test('a bed of a size that was typed', async ({ page }) => {
+  await page.goto('/uk/');
+  await page.getByLabel(uk.printer.maker).selectOption(uk.printer.custom);
+  await page.getByLabel(uk.printer.model).selectOption({ label: 'Marlin' });
+  await page.getByLabel(uk.printer.sides.width).fill('180');
+  await page.getByLabel(uk.printer.sides.depth).fill('200,5');
+  await page.getByLabel(uk.printer.sides.height).fill('170');
+  await page.locator('input[type=file]').setInputFiles(BRACKET);
+  await finish(page, uk.result.enough, uk.result.download);
+
+  const { project } = await downloaded(page, uk.result.download);
+  expect(project.settings).toMatchObject({
+    printer_settings_id: 'MyMarlin 0.4 nozzle',
+    printable_area: ['0x0', '180x0', '180x200.5', '0x200.5'],
+    printable_height: '170',
+    // the engine names the order of the print there, first
+    different_settings_to_system: [expect.any(String), '', 'printable_area;printable_height'],
+  });
+  // 18 of them lie on a P1S by the slicers' own arrangement, on two thirds of its bed at least half as many
+  expect(copiesOf(project)[0]).toBeGreaterThan(12);
+});
+
 test('a plain bed uses Sparrow', async ({ page, requests }) => {
   await page.goto('/');
   await page.getByLabel(en.printer.maker).selectOption('Creality');

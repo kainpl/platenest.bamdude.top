@@ -6,6 +6,7 @@ const mm = (number: number) => String(Math.round(number * 10) / 10);
 const copies = (count: number) => (count === 1 ? '1 copy' : `${count} copies`);
 
 const { models, makers } = listed;
+const custom = 'Custom printer (your bed size)';
 const studio = `Bambu Studio ${listed.sources.bambuStudio.slice(1)}`;
 const orca = `OrcaSlicer ${listed.sources.orcaSlicer.slice(1)}`;
 
@@ -69,12 +70,16 @@ export const en = {
   printer: {
     title: 'Printer',
     maker: 'Maker',
+    custom,
     model: 'Model',
     size: 'Nozzle size',
     millimetres: (size: number) => `${size} mm`,
     nozzle: 'Print with',
     left: 'Left nozzle',
     right: 'Right nozzle',
+    sides: { width: 'Width X, mm', depth: 'Depth Y, mm', height: 'Height Z, mm' },
+    sidesHint: 'What the nozzle reaches: a rectangle with the zero point at its front left corner.',
+    wrongSide: (least: number, most: number) => `A number from ${least} to ${most}`,
     failed: 'The printer profile did not load. If this does not help, reload the page.',
     retry: 'Try again',
   },
@@ -122,6 +127,8 @@ export const en = {
     studioOnly: 'OrcaSlicer does not have this printer. Open the project in Bambu Studio.',
     check:
       'Check the filament and the process in the slicer: the project carries the printer’s default ones. If your slicer does not have this printer, it warns but still opens the project. Add the printer first to avoid that.',
+    checkCustom:
+      'The project carries a general profile of OrcaSlicer with your bed size, and its start G-code does not know your machine. Before you slice, choose your own printer, process and filament in the slicer. The parts stay in their places if its bed has the same size.',
     notCounted: 'Brims and supports are not counted. If you use them, raise the spacing.',
     brim: (width: number) =>
       `The profile of this printer draws a brim of ${mm(width)} mm around every part. Raise the spacing to ${mm(2 * width)} mm or turn the brim off in the slicer, or the parts come off joined together.`,
@@ -159,6 +166,7 @@ export const en = {
     printers: {
       title: 'Printers',
       text: `${models} models of ${makers.length} makers. The presets of Bambu Lab printers come from ${studio}, all the others from ${orca}.`,
+      custom: `Your printer is not here, or you built it yourself? Choose “${custom}” as the maker, then the firmware (Klipper, Marlin, RepRapFirmware or Repetier), and type the size of the bed.`,
       missing: 'Belt printers are not in the list, because they have no plates. Neither are printers whose preset names no process or filament to start with, or whose preset OrcaSlicer itself refuses to slice.',
     },
     questionsTitle: 'Questions',
@@ -185,7 +193,7 @@ export const en = {
       },
       {
         question: 'Which slicers and printers does it work with?',
-        answer: `Bambu Studio and OrcaSlicer open the project. The list has ${models} printer models of ${makers.length} makers, from the presets of ${studio} and ${orca}.`,
+        answer: `Bambu Studio and OrcaSlicer open the project. The list has ${models} printer models of ${makers.length} makers, from the presets of ${studio} and ${orca}. For any other one, type the size of its bed.`,
       },
       {
         question: 'What is in the project?',

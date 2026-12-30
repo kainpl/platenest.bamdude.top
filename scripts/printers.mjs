@@ -30,6 +30,10 @@ const LEFT_OUT = new Set([
 const AREAS = ['printable_area', 'bed_exclude_area', 'wrapping_exclude_area'];
 /** The plates by their number in BedType: some profiles still write that. */
 const PLATES = ['', 'Cool Plate', 'Engineering Plate', 'High Temp Plate', 'Textured PEI Plate', 'Textured Cool Plate', 'Supertack Plate'];
+/** OrcaSlicer's printers for a machine that has no preset. The page asks for the size of their bed. */
+const CUSTOM = 'Custom';
+/** Presets of these that name nothing to start with: what the others start with. */
+const UNNAMED = { 'MyMarlin 0.4 nozzle': { process: '0.20mm Standard @MyMarlin', filament: 'Generic PLA @System' } };
 /** Shared by all makers of OrcaSlicer. */
 const LIBRARY = 'OrcaFilamentLibrary';
 
@@ -156,7 +160,8 @@ function cut(makers, folder, slicer, name, alsoInOrca) {
       skipped.push([preset, 'a belt has no plates']);
       continue;
     }
-    const [processes, filaments] = [list(machine.default_print_profile), list(machine.default_filament_profile)];
+    const named = UNNAMED[preset] ?? { process: machine.default_print_profile, filament: machine.default_filament_profile };
+    const [processes, filaments] = [list(named.process), list(named.filament)];
     const ofProcess = startsWith(makers, folder, 'process', processes, preset, machine, ({ layer_height: height }) => Number(height));
     const ofFilament = startsWith(makers, folder, 'filament', filaments, preset, machine, ({ filament_type: type }) => String(type));
     if (!ofProcess || !ofFilament) {
@@ -166,9 +171,9 @@ function cut(makers, folder, slicer, name, alsoInOrca) {
     const [[process, processPreset], [filament, filamentPreset]] = [ofProcess, ofFilament];
     const model = machine.printer_model;
     const about = maker.models.has(model) ? read(maker.models.get(model)) : {};
-    const named = machine.default_bed_type || about.default_bed_type || '';
+    const plate = machine.default_bed_type || about.default_bed_type || '';
     // the last one is what Preset::get_default_bed_type of both slicers falls back to
-    const bedType = PLATES.includes(named) && named ? named : PLATES[Number(named)] || 'High Temp Plate';
+    const bedType = PLATES.includes(plate) && plate ? plate : PLATES[Number(plate)] || 'High Temp Plate';
     file.presets[preset] = { process, filament, bedType };
     file.machine[preset] = settingsOf(machine);
     file.process[process] ??= settingsOf(processPreset);
@@ -186,7 +191,7 @@ function cut(makers, folder, slicer, name, alsoInOrca) {
   if (!listed.length) return null;
   const sorted = (group) => Object.fromEntries(Object.entries(group).toSorted(([a], [b]) => (a < b ? -1 : 1)));
   return {
-    maker: { name, file: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.json`, slicer, models: listed.sort(byName) },
+    maker: { name, file: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.json`, slicer, ...(folder === CUSTOM && { custom: true }), models: listed.sort(byName) },
     file: Object.fromEntries(Object.entries(file).map(([key, group]) => [key, sorted(group)])),
   };
 }
@@ -197,7 +202,7 @@ const cuts = [...orca]
   .filter(([folder]) => folder !== 'BBL' && folder !== LIBRARY)
   .map(([folder, maker]) => cut(orca, folder, 'orca', maker.name))
   .filter(Boolean)
-  .sort((a, b) => byName(a.maker, b.maker));
+  .sort((a, b) => (b.maker.custom ?? 0) - (a.maker.custom ?? 0) || byName(a.maker, b.maker));
 cuts.unshift(cut(studio, 'BBL', 'bambu', 'Bambu Lab', orca.get('BBL').machine));
 
 const files = cuts.map(({ maker }) => maker.file);
@@ -211,7 +216,8 @@ for (const { maker, file } of cuts) write(maker.file, file);
 const sources = { bambuStudio: versionOf(options.studio), orcaSlicer: versionOf(options.orca) };
 write('index.json', { sources, makers: cuts.map(({ maker }) => maker) });
 // for the text under the tool, which is there before the list is loaded
-const listed = { sources, models: cuts.reduce((sum, { maker }) => sum + maker.models.length, 0), makers: cuts.map(({ maker }) => maker.name) };
+const makers = cuts.map(({ maker }) => maker).filter(({ custom }) => !custom);
+const listed = { sources, models: makers.reduce((sum, { models }) => sum + models.length, 0), makers: makers.map(({ name }) => name) };
 writeFileSync(new URL('../src/ui/makers.json', import.meta.url), `${JSON.stringify(listed, null, 2)}\n`);
 
 const count = cuts.reduce((sum, { file }) => sum + Object.keys(file.presets).length, 0);

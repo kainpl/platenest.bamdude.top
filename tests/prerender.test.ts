@@ -33,7 +33,8 @@ describe.each([
       expect(text).toContain(question);
       expect(text).toContain(answer);
     }
-    for (const { name } of index.makers) expect(text).toContain(name);
+    for (const { name } of index.makers.filter(({ custom }) => !custom)) expect(text).toContain(name);
+    expect(text).toContain(texts[locale].printer.custom);
   });
 
   test('tells search engines and link previews what it is', () => {
@@ -76,10 +77,12 @@ describe.each([
 });
 
 test('the list under the tool is the list of the tool', () => {
+  // a printer that anybody may have is no model of a maker
+  const makers = index.makers.filter(({ custom }) => !custom);
   expect(listed).toEqual({
     sources: index.sources,
-    models: index.makers.reduce((sum, { models }) => sum + models.length, 0),
-    makers: index.makers.map(({ name }) => name),
+    models: makers.reduce((sum, { models }) => sum + models.length, 0),
+    makers: makers.map(({ name }) => name),
   });
 });
 

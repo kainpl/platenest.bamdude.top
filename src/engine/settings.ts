@@ -15,10 +15,10 @@ export function presetValues(file: MakerFile, preset: string): Values {
  * the one that prints, from 1, and null on a printer without a choice.
  *
  * The slicers find a preset by its name and take the values of the file where they do not have it, so every value is
- * written. The rules are those of BamDude's services/assembly/settings.py.
+ * written. Where they have it, their window takes only those that are named as changed. The rules are those of BamDude's services/assembly/settings.py.
  */
 export function projectSettings(file: MakerFile, preset: string, nozzle: number | null): Settings {
-  const { process, filament, bedType } = file.presets[preset]!;
+  const { process, filament, bedType, changed = [] } = file.presets[preset]!;
   const { filament_id: filamentId, ...values } = presetValues(file, preset);
   const variants = file.filament[filament]?.filament_extruder_variant;
   return {
@@ -34,7 +34,8 @@ export function projectSettings(file: MakerFile, preset: string, nozzle: number 
     filament_ids: [filamentId ?? ''],
     filament_colour: [[values.default_filament_colour ?? []].flat().find((colour) => colour.trim()) ?? '#FFFFFF'],
     inherits_group: ['', '', ''],
-    different_settings_to_system: ['', '', ''],
+    // of the process, the filament and the printer
+    different_settings_to_system: ['', '', changed.join(';')],
     filament_self_index: Array.from({ length: Array.isArray(variants) && variants.length ? variants.length : 1 }, () => '1'),
     curr_bed_type: bedType,
     // without them the slicer picks the nozzle itself, maybe the one that does not reach these places

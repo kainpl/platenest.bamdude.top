@@ -21,6 +21,8 @@ export interface Maker {
   /** Where its presets are, next to the index. */
   file: string;
   slicer: 'bambu' | 'orca';
+  /** Not a maker: the slicer's own printers for a machine that nobody made a preset for. */
+  custom?: true;
   models: Model[];
 }
 
@@ -31,8 +33,11 @@ export interface PrinterIndex {
 }
 
 export interface MakerFile {
-  /** By the name of the printer preset: the process, the filament and the plate its maker starts it with. */
-  presets: Record<string, { process: string; filament: string; bedType: string }>;
+  /**
+   * By the name of the printer preset: the process, the filament and the plate its maker starts it with. `changed` are
+   * the settings of the printer that are not what the preset says.
+   */
+  presets: Record<string, { process: string; filament: string; bedType: string; changed?: readonly string[] }>;
   machine: Record<string, Values>;
   process: Record<string, Values>;
   filament: Record<string, Values>;
