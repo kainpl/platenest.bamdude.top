@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { type Locale, texts } from '../text/index.ts';
 import { EXAMPLE } from './example.ts';
-import listed from './makers.json';
+import listed from './makers.json' with { type: 'json' };
 import { PlateView } from './PlateView.tsx';
 
 const OURS = EXAMPLE.placements.length;
@@ -14,7 +14,7 @@ const MEASURED = [
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-10 gap-y-4 border-t border-line py-10 lg:grid-cols-[22rem_minmax(0,1fr)]">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-4 border-t border-line py-10 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <h2 className="text-2xl font-bold tracking-tight text-balance">{title}</h2>
       <div className="max-w-3xl space-y-4">{children}</div>
     </section>

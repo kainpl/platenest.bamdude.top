@@ -1,4 +1,4 @@
-import listed from '../ui/makers.json';
+import listed from '../ui/makers.json' with { type: 'json' };
 
 /** 1.5 and not 1.50, one digit at most. */
 const mm = (number: number) => String(Math.round(number * 10) / 10);

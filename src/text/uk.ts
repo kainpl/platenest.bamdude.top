@@ -1,4 +1,4 @@
-import listed from '../ui/makers.json';
+import listed from '../ui/makers.json' with { type: 'json' };
 import type { Dictionary } from './index.ts';
 
 const mm = (number: number) => String(Math.round(number * 10) / 10).replace('.', ',');

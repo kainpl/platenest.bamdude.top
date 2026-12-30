@@ -56,7 +56,7 @@ export function Tool({ locale }: { locale: Locale }) {
   }
 
   return (
-    <div className="mt-8 grid gap-10 lg:grid-cols-[22rem_minmax(0,1fr)]">
+    <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <form className="space-y-8" onSubmit={(event) => event.preventDefault()}>
         <Parts t={t.parts} parts={parts} mode={mode} refused={refused} height={bed && bed.height} hasTooMany={hasTooMany} />
         <ModeChoice t={t.mode} mode={mode} onMode={setMode} />

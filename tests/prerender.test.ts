@@ -7,7 +7,7 @@ import { zoneOf } from '../src/engine/zone.ts';
 import { pageOf } from '../src/entry-server.tsx';
 import { type Locale, texts } from '../src/text/index.ts';
 import { EXAMPLE } from '../src/ui/example.ts';
-import listed from '../src/ui/makers.json';
+import listed from '../src/ui/makers.json' with { type: 'json' };
 import { index, makerFile } from './makers.ts';
 import { bracket, meshOf } from './shapes.ts';
 
