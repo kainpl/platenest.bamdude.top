@@ -119,3 +119,6 @@ function meshFile({ vertices, triangles }: Mesh, part: number): Uint8Array {
   words(tail);
   return buffer.subarray(0, end);
 }
+
+/** Without the characters that Windows does not take in a name. */
+export const fileNameOf = (part: string, copies: number) => `${part.replace(/[<>:"/\\|?*]/g, '_')} – ${copies}.3mf`;

@@ -14,9 +14,17 @@
   --color-soft: var(--soft);
   --color-accent: var(--accent);
   --color-alarm: var(--alarm);
+  --color-part-1: var(--part-1);
+  --color-part-2: var(--part-2);
+  --color-part-3: var(--part-3);
+  --color-part-4: var(--part-4);
+  --color-part-5: var(--part-5);
+  --color-part-6: var(--part-6);
+  --color-part-7: var(--part-7);
+  --color-part-8: var(--part-8);
 }
 
-/* The colours of bamdude.top. `accent` is its green where it is text: the plain one is too light for that on white. */
+/* The colours of bamdude.top, and of the parts on a plate: their neighbours stay apart for the colour-blind too. `accent` is its green where it is text: the plain one is too light for that on white. */
 :root {
   color-scheme: light dark;
   --page: #ffffff;
@@ -28,6 +36,14 @@
   --soft: #4a4a4a;
   --accent: #007a2e;
   --alarm: #b42318;
+  --part-1: #00933a;
+  --part-2: #6a4ce2;
+  --part-3: #ec4647;
+  --part-4: #257de0;
+  --part-5: #f47230;
+  --part-6: #00b894;
+  --part-7: #f2a600;
+  --part-8: #ee7fac;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -41,6 +57,14 @@
     --soft: #b0b0b0;
     --accent: #00c64d;
     --alarm: #ff8a80;
+    --part-1: #00ae42;
+    --part-2: #9887ef;
+    --part-3: #eb6263;
+    --part-4: #338ced;
+    --part-5: #e76624;
+    --part-6: #00a888;
+    --part-7: #d28e05;
+    --part-8: #e24d8b;
   }
 }
 

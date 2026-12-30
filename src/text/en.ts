@@ -1,6 +1,8 @@
 /** 1.5 and not 1.50, one digit at most. */
 const mm = (number: number) => String(Math.round(number * 10) / 10);
 
+const copies = (count: number) => (count === 1 ? '1 copy' : `${count} copies`);
+
 export const en = {
   title: 'Fit more parts on every plate',
   lead: 'Drop your STL files. PlateNest nests them by their real outline and gives you a project for Bambu Studio or OrcaSlicer.',
@@ -74,7 +76,38 @@ export const en = {
     straightenOff: 'Works with turns by 90°.',
   },
   result: {
-    copies: (count: number) => (count === 1 ? '1 copy' : `${count} copies`),
+    title: 'Plates',
+    waiting: {
+      empty: 'Add a part to see how many fit.',
+      reading: 'Reading the files…',
+      printer: 'Waiting for the printer profile…',
+      wrong: 'Correct the marked number to get a layout.',
+    },
+    searching: 'Looking for a layout…',
+    oneMore: 'Looking for one more…',
+    enough: 'Enough',
+    onPlate: (count: number, sets: number | null) =>
+      `${copies(count)} on a plate${sets === null ? '' : `, ${sets === 1 ? '1 full set' : `${sets} full sets`}`}`,
+    onPlates: (count: number, plates: number) => `${copies(count)} on ${plates} plates`,
+    plate: (number: number, all: number) => `Plate ${number} of ${all}`,
+    plateWith: (number: number, all: number, count: number) => `Plate ${number} of ${all}: ${copies(count)}`,
+    emptyPlate: 'Empty plate',
+    previous: 'Previous plate',
+    next: 'Next plate',
+    view: (width: number, depth: number) => `${mm(width)} × ${mm(depth)} mm from above, the front at the bottom.`,
+    hatched: 'Nothing can be printed on the hatched area.',
+    download: 'Download the project (.3mf)',
+    preparing: 'Preparing the file…',
+    notSaved: 'The file could not be made: the browser may be out of memory. Try smaller files.',
+    studioOnly: 'OrcaSlicer does not have this printer. Open the project in Bambu Studio.',
+    check:
+      'Check the filament and the process in the slicer: the project carries the printer’s default ones. If your slicer does not have this printer, it warns but still opens the project. Add the printer first to avoid that.',
+    notCounted: 'Brims and supports are not counted. If you use them, raise the spacing.',
+    unsafe: 'This layout did not pass the final check, so there is no file. Change the spacing or the turns.',
+    crashed: 'The browser ran out of memory or the search failed. Try smaller files.',
+    bamdude:
+      'Printing on several Bambu Lab printers? BamDude does this layout on your own server and also runs the queue, the filament stock and the print archive. Free and open source.',
+    meet: 'Meet BamDude',
     noneFits: 'None of these parts fits this printer. The reason is next to each part.',
     setTooLarge: 'One full set does not fit on a plate. Choose “This many copies”.',
   },

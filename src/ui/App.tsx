@@ -37,7 +37,7 @@ export function App({ locale }: { locale: Locale }) {
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t.title}</h1>
         <p className="mt-3 max-w-3xl text-lg text-soft">{t.lead}</p>
         <p className="mt-2 text-sm text-soft">{t.privacy}</p>
-        <Tool t={t} />
+        <Tool locale={locale} />
       </main>
     </>
   );

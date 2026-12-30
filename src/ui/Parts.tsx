@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { ORIENTATIONS, type Orientation } from '../engine/orient.ts';
 import { MAX_COPIES, MAX_PARTS } from '../engine/plan.ts';
 import type { Dictionary } from '../text/index.ts';
+import { colourOf } from './colours.ts';
 import { parseCount } from './form.ts';
 import type { Part, Parts as PartsState } from './useParts.ts';
 
@@ -89,11 +90,12 @@ export function Parts({ t, parts: { parts, failures, leftOut, add, turn, change,
 
       {parts.length > 0 && (
         <ul className="mt-4 divide-y divide-line border-y border-line">
-          {parts.map((part) => (
+          {parts.map((part, i) => (
             <Row
               key={part.id}
               t={t}
               part={part}
+              colour={parts.length > 1 ? colourOf(i) : null}
               count={mode === 'count' ? 'wanted' : parts.length > 1 ? 'set' : null}
               refusal={refused.get(part.id) ?? null}
               height={height}
@@ -112,6 +114,8 @@ export function Parts({ t, parts: { parts, failures, leftOut, add, turn, change,
 interface RowProps {
   t: Dictionary['parts'];
   part: Part;
+  /** Of its copies on the plate, when there are several parts. */
+  colour: string | null;
   /** Which of its two numbers the row asks for. */
   count: 'set' | 'wanted' | null;
   refusal: Refusal | null;
@@ -121,14 +125,17 @@ interface RowProps {
   onRemove(): void;
 }
 
-function Row({ t, part: { name, orientation, read, ...counts }, count, refusal, height, onTurn, onCount, onRemove }: RowProps) {
+function Row({ t, part: { name, orientation, read, ...counts }, colour, count, refusal, height, onTurn, onCount, onRemove }: RowProps) {
   const errorId = useId();
   const isWrong = count !== null && parseCount(counts[count]) === null;
   return (
     <li className="py-3">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold wrap-anywhere">{name}</p>
+          <p className="font-semibold wrap-anywhere">
+            {colour && <span aria-hidden="true" className={`mr-2 inline-block size-3 rounded-sm bg-current ${colour}`} />}
+            <span>{name}</span>
+          </p>
           <p className="text-sm text-soft">{read ? t.size(...read.size) : t.reading}</p>
         </div>
         <button
