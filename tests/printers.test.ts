@@ -4,7 +4,7 @@ import { index, makerFile } from './makers.ts';
 
 const LEFT_OUT = [
   'name', 'inherits', 'from', 'type', 'setting_id', 'base_id', 'instantiation', 'description', 'include',
-  'compatible_printers', 'compatible_printers_condition', 'compatible_prints', 'compatible_prints_condition',
+  'post_process', 'compatible_printers', 'compatible_printers_condition', 'compatible_prints', 'compatible_prints_condition',
 ];
 const model = (maker: string, name: string) => index.makers.find((m) => m.name === maker)?.models.find((m) => m.name === name);
 
@@ -20,6 +20,37 @@ test('P1S has the presets both slicers know', () => {
     filament: 'Bambu PLA Basic @BBL P1S 0.4 nozzle',
     bedType: 'Textured PEI Plate',
   });
+});
+
+// A third of the makers name a process or a filament that is not made for the printer. The slicer then takes another one.
+test.each([
+  // another one of the same name, before the "@"
+  ['artillery.json', 'Artillery M1 Pro 0.4 nozzle', 'process', '0.20mm Standard @Artillery M1 Pro 0.4 nozzle'],
+  ['artillery.json', 'Artillery M1 Pro 0.2 nozzle', 'filament', 'Artillery PLA Basic @Artillery M1 Pro 0.2 nozzle'],
+  ['comgrow.json', 'Comgrow T500 0.6 nozzle', 'process', '0.20mm Standard @Comgrow T500 0.6'],
+  // of the same height, of the same material
+  ['ratrig.json', 'RatRig V-Core 4 300 0.4 nozzle', 'process', '0.20mm Quality @RatRig V-Core 4 0.4'],
+  ['creality.json', 'Creality Ender-3 0.2 nozzle', 'filament', 'Generic PLA @Creality'],
+  // the first one
+  ['custom-printer.json', 'MyKlipper 0.2 nozzle', 'process', '0.08mm Extra Fine @MyKlipper'],
+  // a condition instead of a list
+  ['prusa.json', 'Prusa CORE One 0.4 nozzle', 'process', '0.20mm SPEED @CORE One 0.4'],
+  // its maker has none for it, the library of all makers has
+  ['creality.json', 'Creality Ender-3 V3 KE 0.6 nozzle', 'filament', 'Generic PLA @System'],
+  ['prusa.json', 'Prusa CORE One L HF 0.5 nozzle', 'filament', 'Generic PLA @System'],
+] as const)('%s: %s has the right %s', (maker, preset, kind, name) => {
+  expect(makerFile(maker).presets[preset]![kind]).toBe(name);
+});
+
+test('no printer starts with layers its nozzle cannot print', () => {
+  const wrong = index.makers.flatMap(({ file: name }) => {
+    const file = makerFile(name);
+    return Object.entries(file.presets).filter(([preset, { process }]) => {
+      const nozzle = Math.min(...[file.machine[preset]!.nozzle_diameter ?? '0.4'].flat().map(Number));
+      return Number(file.process[process]!.layer_height) > nozzle; // Creality's own of 0.2 mm for 0.2 mm do slice
+    });
+  });
+  expect(wrong).toEqual([]);
 });
 
 test('every preset is listed once, under one maker', () => {

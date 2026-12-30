@@ -20,6 +20,8 @@ const broken = JSON.parse(readFileSync(new URL('./left-out.json', import.meta.ur
 /** About the preset, not a setting of it. `filament_id` stays: the project names the filament by it. */
 const LEFT_OUT = new Set([
   'name', 'inherits', 'from', 'type', 'setting_id', 'base_id', 'instantiation', 'description', 'include',
+  // a project of this site runs nothing on the person's computer; the makers name no script either, one of them an empty one
+  'post_process',
   'compatible_printers', 'compatible_printers_condition', 'compatible_prints', 'compatible_prints_condition',
 ]);
 const AREAS = ['printable_area', 'bed_exclude_area', 'wrapping_exclude_area'];
@@ -58,6 +60,12 @@ function readMakers(checkout) {
 function flatten(makers, maker, kind, name) {
   const path = makers.get(maker)?.[kind].get(name) ?? makers.get(LIBRARY)?.[kind].get(name);
   if (!path || !existsSync(path)) return null;
+  if (!flat.has(`${maker} ${path}`)) flat.set(`${maker} ${path}`, flattened(makers, maker, kind, path));
+  return flat.get(`${maker} ${path}`);
+}
+
+const flat = new Map();
+function flattened(makers, maker, kind, path) {
   const own = read(path);
   const whole = {};
   if (own.inherits) {
@@ -71,6 +79,50 @@ function flatten(makers, maker, kind, name) {
     Object.assign(whole, included);
   }
   return Object.assign(whole, own);
+}
+
+/** Whether a process or a filament is made for a printer. */
+function fits(preset, name, machine) {
+  const printers = list(preset.compatible_printers);
+  if (printers.length > 0) return printers.includes(name);
+  const condition = preset.compatible_printers_condition ?? '';
+  return !condition || condition.split(' and ').every((term) => holds(term.trim(), machine));
+}
+
+/** One term of a condition; the profiles use these three. */
+function holds(term, machine) {
+  const notes = /^printer_notes([=!])~\/(.*)\/$/.exec(term);
+  if (notes) return new RegExp(notes[2]).test(machine.printer_notes ?? '') === (notes[1] === '=');
+  const nozzle = /^nozzle_diameter\[0\]==([\d.]+)$/.exec(term);
+  if (nozzle) return Number(list(machine.nozzle_diameter)[0]) === Number(nozzle[1]);
+  if (term === 'single_extruder_multi_material') return machine[term] === '1';
+  throw new Error(`a condition of a new kind: ${term}`);
+}
+
+const aliasOf = (name) => name.split('@')[0].trim();
+
+/**
+ * The process or the filament a printer starts with: the one its maker names, or, when that is not made for this
+ * printer, what the slicer takes instead (`PresetBundle::update_compatible`): one of the same name before the "@", else
+ * the first of the same kind, else the first. When nothing is made for the printer, what its maker names stays.
+ */
+function startsWith(makers, folder, kind, wanted, name, machine, kindOf) {
+  const named = wanted.map((one) => [one, flatten(makers, folder, kind, one)]).filter(([, preset]) => preset);
+  const own = named.find(([, preset]) => fits(preset, name, machine));
+  if (own || named.length === 0) return own ?? null;
+
+  const [first, about] = named[0];
+  const rank = ([other, preset]) => (aliasOf(other) === aliasOf(first) ? 0 : kindOf(preset) === kindOf(about) ? 1 : 2);
+  const found = [folder, LIBRARY].flatMap((from, place) =>
+    [...(makers.get(from)?.[kind].keys() ?? [])]
+      .toSorted()
+      .map((other) => [other, flatten(makers, from, kind, other)])
+      .filter(([, preset]) => preset?.instantiation === 'true' && fits(preset, name, machine))
+      .map((candidate) => ({ candidate, rank: rank(candidate), place })),
+  );
+  // the library is made for every printer: of it only the same name, or the plain one of the same material
+  const best = found.filter(({ candidate: [other], rank, place }) => place === 0 || rank === 0 || (rank === 1 && other.startsWith('Generic '))).sort((a, b) => a.rank - b.rank || a.place - b.place)[0];
+  return best?.candidate ?? named[0];
 }
 
 function settingsOf(preset) {
@@ -101,13 +153,14 @@ function cut(makers, folder, slicer, name, alsoInOrca) {
       skipped.push([preset, 'a belt has no plates']);
       continue;
     }
-    const process = list(machine.default_print_profile)[0];
-    const filament = list(machine.default_filament_profile)[0];
-    const [processPreset, filamentPreset] = [flatten(makers, folder, 'process', process), flatten(makers, folder, 'filament', filament)];
-    if (!processPreset || !filamentPreset) {
-      skipped.push([preset, processPreset ? `no filament "${filament}"` : `no process "${process}"`]);
+    const [processes, filaments] = [list(machine.default_print_profile), list(machine.default_filament_profile)];
+    const ofProcess = startsWith(makers, folder, 'process', processes, preset, machine, ({ layer_height: height }) => Number(height));
+    const ofFilament = startsWith(makers, folder, 'filament', filaments, preset, machine, ({ filament_type: type }) => String(type));
+    if (!ofProcess || !ofFilament) {
+      skipped.push([preset, ofProcess ? `no filament "${filaments[0]}"` : `no process "${processes[0]}"`]);
       continue;
     }
+    const [[process, processPreset], [filament, filamentPreset]] = [ofProcess, ofFilament];
     const model = machine.printer_model;
     const about = maker.models.has(model) ? read(maker.models.get(model)) : {};
     const named = machine.default_bed_type || about.default_bed_type || '';
