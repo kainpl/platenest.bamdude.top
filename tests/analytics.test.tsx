@@ -52,8 +52,9 @@ test('Google gets nothing before the answer, and after a yes only what was asked
   const told = window.dataLayer!.map((entry) => Object.prototype.toString.call(entry) === '[object Arguments]' && [...(entry as IArguments)]);
   expect(told).toEqual([
     ['consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }],
+    ['set', { allow_google_signals: false, cookie_domain: 'none' }],
     ['js', expect.any(Date)],
-    ['config', ID, { allow_google_signals: false, cookie_domain: 'none' }],
+    ['config', ID],
   ]);
 });
 

@@ -36,9 +36,11 @@ function start(id: string) {
   };
   // people are asked about statistics only, so nothing is for advertising
   gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  // Cookies of this address alone: the other sites of bamdude.top ask for themselves. Given with `config` it comes too late:
+  // what Google keeps for the ID wins, and the cookies go to the whole domain, where `stop` cannot delete them.
+  gtag('set', { allow_google_signals: false, cookie_domain: 'none' });
   gtag('js', new Date());
-  // cookies of this address alone: the other sites of bamdude.top ask for themselves
-  gtag('config', id, { allow_google_signals: false, cookie_domain: 'none' });
+  gtag('config', id);
   const script = document.createElement('script');
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
