@@ -1,12 +1,11 @@
-import type { Refusal } from 'platenest';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Found, Job } from '../engine/plan.ts';
+import type { Found, Job, Reason } from '../engine/plan.ts';
 import { startLayout } from '../worker/layout.ts';
 
 export interface LayoutState<J extends Job = Job> {
   status: 'idle' | 'working' | 'done' | 'nothing' | 'unsafe' | 'crashed';
   /** For every part of the job; empty until the search says it. */
-  refused: (Refusal | null)[];
+  refused: (Reason | null)[];
   found: Found | null;
   /** What `found` was laid out for. */
   job: J | null;

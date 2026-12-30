@@ -17,9 +17,14 @@ export interface Files {
 type Open = Request extends infer R ? (R extends Request ? Omit<R, 'number'> : never) : never;
 interface Waiting {
   request: Open;
+  /** Read again for another request, and nobody waits for it. */
+  isAgain: boolean;
   resolve(value: never): void;
   reject(error: Error): void;
 }
+
+/** The parts a request cannot do without. */
+const neededBy = (request: Open): string[] => (request.kind === 'save' ? request.parts.map(({ id }) => id) : request.kind === 'turn' ? [request.id] : []);
 
 const start = () => new Worker(new URL('./files.worker.ts', import.meta.url), { type: 'module' });
 
@@ -38,12 +43,18 @@ export function openFiles(makeWorker: () => Worker = start): Files {
     // requests are answered in order, so the first one was being worked on
     const [first, ...others] = [...waiting.values()];
     waiting.clear();
-    if (first?.request.kind === 'read') known.delete(first.request.id);
+    const killer = first?.request.kind === 'read' ? first.request.id : null;
+    // a part that was read before may be read another time; it is what needs it now that fails, or this would not end
+    if (killer !== null && !first!.isAgain) known.delete(killer);
     first?.reject(new Error('crashed'));
-    for (const { request, resolve, reject } of others) send(request, resolve, reject);
+    for (const { request, isAgain, resolve, reject } of others) {
+      if (isAgain) continue; // who needs it asks for it
+      if (killer !== null && neededBy(request).includes(killer)) reject(new Error('crashed'));
+      else send(request, resolve, reject);
+    }
   }
 
-  function post(request: Open, resolve: Waiting['resolve'], reject: Waiting['reject']) {
+  function post(request: Open, resolve: Waiting['resolve'], reject: Waiting['reject'], isAgain = false) {
     if (!worker) {
       const made = makeWorker();
       made.onmessage = ({ data }: MessageEvent<Answer>) => {
@@ -52,24 +63,26 @@ export function openFiles(makeWorker: () => Worker = start): Files {
         if ('fault' in data && data.fault === 'crashed') return crash();
         waiting.delete(data.number);
         if (!('fault' in data)) return asked.resolve(data.value as never);
-        if (asked.request.kind === 'read') known.delete(asked.request.id);
+        if (asked.request.kind === 'read') {
+          if (asked.isAgain) loaded.delete(asked.request.id);
+          else known.delete(asked.request.id);
+        }
         asked.reject(new StlError(data.fault as StlError['code']));
       };
       made.onerror = () => worker === made && crash();
       worker = made;
     }
     const number = ++count;
-    waiting.set(number, { request, resolve, reject });
+    waiting.set(number, { request, isAgain, resolve, reject });
     worker.postMessage({ ...request, number });
   }
 
   function send(request: Open, resolve: Waiting['resolve'], reject: Waiting['reject']) {
-    const needed = request.kind === 'save' ? request.parts.map(({ id }) => id) : request.kind === 'turn' ? [request.id] : [];
-    for (const id of needed) {
+    for (const id of neededBy(request)) {
       const part = known.get(id);
       if (loaded.has(id) || !part) continue;
       loaded.add(id);
-      post({ kind: 'read', id, ...part }, () => {}, () => {});
+      post({ kind: 'read', id, ...part }, () => {}, () => {}, true);
     }
     if (request.kind === 'read') loaded.add(request.id);
     post(request, resolve, reject);

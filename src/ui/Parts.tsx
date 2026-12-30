@@ -1,7 +1,6 @@
-import type { Refusal } from 'platenest';
 import { useEffect, useId, useState } from 'react';
 import { ORIENTATIONS, type Orientation } from '../engine/orient.ts';
-import { MAX_COPIES, MAX_PARTS } from '../engine/plan.ts';
+import { MAX_COPIES, MAX_PARTS, type Reason } from '../engine/plan.ts';
 import type { Dictionary } from '../text/index.ts';
 import { colourOf } from './colours.ts';
 import { parseCount } from './form.ts';
@@ -43,14 +42,23 @@ interface PartsProps {
   parts: PartsState;
   mode: 'fill' | 'count';
   /** Why a part is not laid out, by its id. */
-  refused: ReadonlyMap<string, Refusal>;
+  refused: ReadonlyMap<string, Reason>;
+  spacing: number;
+  /** What stays free along the edge for a skirt. */
+  edge: number;
   /** How high this printer prints. */
   height: number | null;
   hasTooMany: boolean;
 }
 
-export function Parts({ t, parts: { parts, failures, leftOut, add, turn, change, remove }, mode, refused, height, hasTooMany }: PartsProps) {
+export function Parts({ t, parts: { parts, failures, leftOut, add, turn, change, remove }, mode, refused, spacing, edge, height, hasTooMany }: PartsProps) {
   const isOver = useDrop(add);
+  function reasonOf({ id }: Part): string | null {
+    const reason = refused.get(id);
+    if (!reason) return null;
+    if (reason === 'too_tall') return t.tooTall(height ?? 0);
+    return reason === 'no_edge' ? t.noEdge(spacing / 2 + edge, spacing > 0) : t.refusals[reason];
+  }
   return (
     <section aria-labelledby="parts">
       <h2 id="parts" className="text-lg font-bold">
@@ -97,8 +105,7 @@ export function Parts({ t, parts: { parts, failures, leftOut, add, turn, change,
               part={part}
               colour={parts.length > 1 ? colourOf(i) : null}
               count={mode === 'count' ? 'wanted' : parts.length > 1 ? 'set' : null}
-              refusal={refused.get(part.id) ?? null}
-              height={height}
+              refusal={reasonOf(part)}
               onTurn={(orientation) => turn(part, orientation)}
               onCount={(values) => change(part.id, values)}
               onRemove={() => remove(part.id)}
@@ -118,14 +125,14 @@ interface RowProps {
   colour: string | null;
   /** Which of its two numbers the row asks for. */
   count: 'set' | 'wanted' | null;
-  refusal: Refusal | null;
-  height: number | null;
+  /** Why it is not laid out. */
+  refusal: string | null;
   onTurn(orientation: Orientation): void;
   onCount(values: Partial<Pick<Part, 'set' | 'wanted'>>): void;
   onRemove(): void;
 }
 
-function Row({ t, part: { name, orientation, read, ...counts }, colour, count, refusal, height, onTurn, onCount, onRemove }: RowProps) {
+function Row({ t, part: { name, orientation, read, ...counts }, colour, count, refusal, onTurn, onCount, onRemove }: RowProps) {
   const errorId = useId();
   const isWrong = count !== null && parseCount(counts[count]) === null;
   return (
@@ -185,7 +192,7 @@ function Row({ t, part: { name, orientation, read, ...counts }, colour, count, r
           {t.wrongCount(MAX_COPIES)}
         </p>
       )}
-      {refusal && <p className="mt-2 text-sm text-alarm">{refusal === 'too_tall' ? t.tooTall(height ?? 0) : t.refusals[refusal]}</p>}
+      {refusal && <p className="mt-2 text-sm text-alarm">{refusal}</p>}
     </li>
   );
 }

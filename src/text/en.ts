@@ -46,9 +46,11 @@ export const en = {
       not_stl: 'This is not an STL file.',
       damaged: 'The file is damaged or cut off.',
       too_large: 'Too large for the browser: up to 100 MB fits.',
-      crashed: 'The browser could not read it. It may be too large for this device.',
+      crashed: 'The browser could not read it. Reload the page and try again. It may be too large for this device.',
     },
     tooTall: (height: number) => `Too tall: this printer prints up to ${mm(height)} mm high. Turn the part or choose another printer.`,
+    noEdge: (free: number, canLower: boolean) =>
+      `Does not fit: ${mm(free)} mm along the edge of the plate stays free. ${canLower ? 'Lower the spacing, turn the part' : 'Turn the part'} or choose another printer.`,
     refusals: {
       too_large: 'Does not fit on this plate. Turn the part or choose another printer.',
       empty_mesh: 'Has no area to lay on the plate.',
@@ -72,12 +74,13 @@ export const en = {
     nozzle: 'Print with',
     left: 'Left nozzle',
     right: 'Right nozzle',
-    failed: 'The printer profile did not load.',
+    failed: 'The printer profile did not load. If this does not help, reload the page.',
     retry: 'Try again',
   },
   options: {
     title: 'Layout',
     spacing: 'Spacing, mm',
+    spacingHint: 'Between the parts. Half of it stays free along the edge of the plate.',
     wrongSpacing: (most: number) => `A number from 0 to ${most}`,
     turn: 'Turns',
     turns: { 90: 'By 90°', 180: 'Only by 180°', 0: 'Do not turn' },
@@ -94,7 +97,9 @@ export const en = {
       wrong: 'Correct the marked number to get a layout.',
     },
     searching: 'Looking for a layout…',
+    searchingLong: 'Looking for a layout… With this many different parts it can take a minute or two.',
     oneMore: 'Looking for one more…',
+    fewerPlates: 'Looking for fewer plates…',
     enough: 'Enough',
     onPlate: (count: number, sets: number | null) =>
       `${copies(count)} on a plate${sets === null ? '' : `, ${sets === 1 ? '1 full set' : `${sets} full sets`}`}`,
@@ -107,6 +112,8 @@ export const en = {
     view: (width: number, depth: number) => `${mm(width)} × ${mm(depth)} mm from above, the front at the bottom.`,
     hatched: 'Nothing can be printed on the hatched area.',
     skirt: (edge: number) => `A strip of ${mm(edge)} mm along the edge stays free: the profile of this printer draws a skirt there.`,
+    tooManyPlates: (plates: number, most: number) =>
+      `That makes ${plates} plates, and a project for Bambu Studio or OrcaSlicer takes at most ${most}. Lower the numbers and make the rest as a second project.`,
     download: 'Download the project (.3mf)',
     preparing: 'Preparing the file…',
     notSaved: 'The file could not be made: the browser may be out of memory. Try smaller files.',
@@ -116,8 +123,9 @@ export const en = {
     notCounted: 'Brims and supports are not counted. If you use them, raise the spacing.',
     brim: (width: number) =>
       `The profile of this printer draws a brim of ${mm(width)} mm around every part. Raise the spacing to ${mm(2 * width)} mm or turn the brim off in the slicer, or the parts come off joined together.`,
+    supports: 'The profile of this printer makes supports by itself. They are not counted: raise the spacing or turn them off in the slicer.',
     unsafe: 'This layout did not pass the final check, so there is no file. Change the spacing or the turns.',
-    crashed: 'The browser ran out of memory or the search failed. Try smaller files.',
+    crashed: 'The search stopped, maybe because the browser is out of memory. Reload the page or try smaller files.',
     bamdude:
       'Printing on several Bambu Lab printers? BamDude does this layout on your own server and also runs the queue, the filament stock and the print archive. Free and open source.',
     meet: 'Meet BamDude',
@@ -149,14 +157,14 @@ export const en = {
     printers: {
       title: 'Printers',
       text: `${models} models of ${makers.length} makers. The presets of Bambu Lab printers come from ${studio}, all the others from ${orca}.`,
-      missing: 'Belt printers are not in the list, because they have no plates. Neither are printers whose preset names no process or filament to start with.',
+      missing: 'Belt printers are not in the list, because they have no plates. Neither are printers whose preset names no process or filament to start with, or whose preset OrcaSlicer itself refuses to slice.',
     },
     questionsTitle: 'Questions',
     questions: [
       { question: 'Is it free?', answer: 'Yes. There is no account and nothing to pay for. The source code is open under AGPL-3.0.' },
       {
         question: 'Where do my files go?',
-        answer: 'Nowhere. This browser tab reads them, lays them out and makes the project. The page may connect only to its own site, and it sets no cookies.',
+        answer: 'Nowhere. This browser tab reads them, lays them out and makes the project. The page may connect only to its own site, and it sets no cookies. The printer and the options you chose are remembered in this browser, your parts are not.',
       },
       {
         question: 'Why do more parts fit than in the slicer?',

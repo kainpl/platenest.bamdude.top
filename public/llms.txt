@@ -5,14 +5,14 @@
 ## What it does
 
 - Reads binary and text STL files, up to 100 MB each and up to 50 different parts together.
-- Fills one plate with as many copies as fit, or spreads a given number of copies (up to 1000) over as few plates as possible. Several parts can make a set, and then only whole sets are placed.
+- Fills one plate with as many copies as fit, or spreads a given number of copies (up to 1000) over as few plates as possible. Several parts can make a set, and then only whole sets are placed. A project holds up to 36 plates, as many as the slicers take.
 - Keeps the spacing between copies that was asked for, 2 mm by default; turns the parts by 90°, only by 180° or not at all.
-- Knows the plate, the blocked areas and the height of the printers in the presets of Bambu Studio and OrcaSlicer, belt printers excepted.
+- Knows the plate, the blocked areas and the height of the printers in the presets of Bambu Studio and OrcaSlicer, belt printers and presets the slicer itself refuses excepted.
 - Saves a project with every copy in its place and with the process and filament presets the printer starts with. The slicer makes the G-code.
 
 ## What it does not do
 
-- It does not count brims, skirts, supports or the prime tower.
+- It does not count brims, supports or the prime tower. A skirt is counted where the profile of the printer draws one.
 - It does not slice, repair a mesh or choose the side a part stands on.
 
 ## Links

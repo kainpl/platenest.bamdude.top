@@ -9,6 +9,9 @@ const CORE = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02';
 const PRODUCTION = 'http://schemas.microsoft.com/3dmanufacturing/production/2015/06';
 const UNTURNED = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
 
+/** `MAX_PLATE_COUNT` of both slicers. They do not check it: a project with one more makes them crash. */
+export const MAX_PLATES = 36;
+
 const encoder = new TextEncoder();
 const uuid = (n: number, rest: string) => `${n.toString(16).padStart(8, '0')}-${rest}`;
 const attribute = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -34,6 +37,7 @@ export function projectBytes(
   settings: Settings,
   plates: readonly (readonly Placement[])[],
 ): Uint8Array {
+  if (plates.length > MAX_PLATES) throw new RangeError(`a project takes ${MAX_PLATES} plates at most, not ${plates.length}`);
   const used = [...new Set(plates.flat().map(({ item }) => item))].sort((a, b) => a - b);
   const idOf = (part: number) => String(meshIdOf(part) + 1);
   const objects = used.map(

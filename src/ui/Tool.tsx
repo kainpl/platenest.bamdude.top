@@ -1,6 +1,5 @@
-import type { Refusal } from 'platenest';
 import { useMemo, useState } from 'react';
-import { MAX_COPIES } from '../engine/plan.ts';
+import { MAX_COPIES, type Reason } from '../engine/plan.ts';
 import { presetValues } from '../engine/settings.ts';
 import { skirtOf } from '../engine/skirt.ts';
 import { zoneOf } from '../engine/zone.ts';
@@ -14,6 +13,7 @@ import { Result, type Waiting } from './Result.tsx';
 import { useForm } from './useForm.ts';
 import { useLayout } from './useLayout.ts';
 import { useParts } from './useParts.ts';
+import { useSame } from './useSame.ts';
 
 export function Tool({ locale }: { locale: Locale }) {
   const t = texts[locale];
@@ -21,7 +21,7 @@ export function Tool({ locale }: { locale: Locale }) {
   const parts = useParts();
   const [mode, setMode] = useState<'fill' | 'count'>('fill');
 
-  const all = parts.parts;
+  const all = useSame(parts.parts.filter(({ isNew }) => !isNew));
   const counts = useMemo(
     () => all.map(({ set, wanted }) => (mode === 'count' ? parseCount(wanted) : all.length > 1 ? parseCount(set) : 1)),
     [all, mode],
@@ -50,11 +50,11 @@ export function Tool({ locale }: { locale: Locale }) {
     };
   }, [file, bed, edge, preset, nozzle, studioOnly, spacing, turn, straighten, all, counts, hasTooMany, mode]);
   const layout = useLayout(job);
-  const refused = new Map<string, Refusal>(layout.refused.flatMap((refusal, i) => (refusal && layout.job ? [[layout.job.files[i]!.id, refusal]] : [])));
+  const refused = new Map<string, Reason>(layout.refused.flatMap((refusal, i) => (refusal && layout.job ? [[layout.job.files[i]!.id, refusal]] : [])));
 
   function waitsFor(): Waiting | null {
     if (job) return null;
-    if (all.length === 0) return 'empty';
+    if (all.length === 0) return parts.parts.length > 0 ? 'reading' : 'empty';
     if (spacing === null || hasTooMany || counts.includes(null)) return 'wrong';
     return all.some(({ isReading }) => isReading) ? 'reading' : 'printer';
   }
@@ -62,7 +62,7 @@ export function Tool({ locale }: { locale: Locale }) {
   return (
     <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <form className="space-y-8" onSubmit={(event) => event.preventDefault()}>
-        <Parts t={t.parts} parts={parts} mode={mode} refused={refused} height={bed && bed.height} hasTooMany={hasTooMany} />
+        <Parts t={t.parts} parts={parts} mode={mode} refused={refused} spacing={spacing ?? 0} edge={edge} height={bed && bed.height} hasTooMany={hasTooMany} />
         <ModeChoice t={t.mode} mode={mode} onMode={setMode} />
         <PrinterPicker
           t={t.printer}

@@ -80,6 +80,12 @@ test('a name no XML can carry does not break the file', () => {
   expect(back.plates[0]!.parts[0]!.name).toBe('abc');
 });
 
+test('more plates than the slicers take do not become a file', () => {
+  const plates = (count: number) => Array.from({ length: count }, () => [at(1, 30, 30)]);
+  expect(openProject(projectBytes(parts, P1S, plates(36))).plates).toHaveLength(36);
+  expect(() => projectBytes(parts, P1S, plates(37))).toThrow(/36 plates at most/);
+});
+
 test('a bed counted from its centre', () => {
   const centred = { ...P1S, printable_area: ['-100x-100', '100x-100', '100x100', '-100x100'] };
   const [item] = itemsOf(openProject(projectBytes(parts, centred, [[at(0, 30, 40)]])));

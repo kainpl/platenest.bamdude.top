@@ -101,8 +101,38 @@ test('a set that does not fit one plate finds nothing', () => {
   expect(run({ parts: [brackets(100)] })).toEqual([]);
 });
 
+test('a part that fits the plate but not beside the free edge is refused for that', () => {
+  const tile = (side: number) => part(meshOf(prism([[0, 0], [side, 0], [side, side], [0, side]], 10, 0)));
+  expect(refusals(job({ parts: [tile(255), tile(257), tile(254)], bed: PLAIN }))).toEqual(['no_edge', 'too_large', null]);
+  expect(refusals(job({ parts: [tile(255)], bed: PLAIN, spacing: 1 }))).toEqual([null]);
+  expect(refusals(job({ parts: [tile(250)], bed: PLAIN, spacing: 0, edge: 5 }))).toEqual(['no_edge']);
+  // the reason is about the bed: around the free corner of a P1S a tile does not fit at all
+  expect(refusals(job({ parts: [tile(255)] }))).toEqual(['too_large']);
+});
+
+test('many parts get a first layout before all their turns are tried', () => {
+  const wedge = (side: number, count: number) => part(meshOf(prism([[0, 0], [side, 0], [0, side]], 10, 0)), count);
+  const found = run({ mode: 'count', parts: [wedge(110, 14), wedge(100, 14)] });
+  expect(found.length).toBeGreaterThan(1);
+  expect(found[0]!.copies).toBe(28);
+  expect(found[0]!.plates.flat().every(({ angle }) => angle === 0)).toBe(true);
+  expect(found.at(-1)!.plates.length).toBeLessThan(found[0]!.plates.length);
+});
+
+test('of as many plates the layout with all the turns is kept', () => {
+  const found = run({ mode: 'count', parts: [brackets(5), lids(3)] });
+  expect(found.map(({ plates }) => plates.length)).toEqual([1, 1]);
+  expect(found.at(-1)!.plates.flat().some(({ angle }) => angle !== 0)).toBe(true);
+});
+
+test('a part that fits only when turned does not stop the others', () => {
+  const beam = part(meshOf(prism([[0, 0], [20, 0], [20, 200], [0, 200]], 10, 0)), 2);
+  const [found] = run({ mode: 'count', parts: [beam, lids(3)], bed: { width: 220, depth: 100, height: 250 } });
+  expect(found!.copies).toBe(5);
+});
+
 test('a part that fits only around the free corner is refused', () => {
-  const notched = part(meshOf(prism([[30, 0], [250, 0], [250, 250], [0, 250], [0, 40], [30, 40]], 10, 5)));
+  const notched = part(meshOf(prism([[20, 0], [250, 0], [250, 250], [0, 250], [0, 30], [20, 30]], 10, 5)));
   expect(refusals(job({ parts: [notched], turn: 0 }))).toEqual(['too_large']);
   expect(refusals(job({ parts: [notched], turn: 0, bed: PLAIN }))).toEqual([null]);
 });

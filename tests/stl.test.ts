@@ -35,6 +35,13 @@ test('CRLF, exponents, capitals and several solids in one text file are read', (
   expect(readStl(text(one + two)).triangles).toHaveLength(3 * 40);
 });
 
+test('the name of a text file may be any words, and it may start with a byte order mark', () => {
+  const content = new TextDecoder().decode(ascii(bracket()));
+  expect(readStl(text(content.replace(/solid \w*/, 'solid Vertex holder v2 facet').replace(/endsolid.*/, 'endsolid Vertex 1 2 3 endfacet')))).toEqual(whole);
+  expect(readStl(new Uint8Array([0xef, 0xbb, 0xbf, ...text(content)]))).toEqual(whole);
+  expect(readStl(text(content.replaceAll(/\s+/g, ' ')))).toEqual(whole);
+});
+
 test('minus zero is zero', () => {
   const [first, ...rest] = bracket();
   const negative = [first!.map((corner) => corner.map((value) => (value === 0 ? -0 : value))) as unknown as Triangle, ...rest];

@@ -35,16 +35,24 @@ export class UnsafeLayout extends Error {}
 const TURNS = { 0: [0], 90: [0, 90, 180, 270], 180: [0, 180] };
 const optionsOf = ({ spacing, turn, straighten }: Inner) => ({ ...DEFAULTS, spacing, rotations: TURNS[turn], compact: straighten && turn === 90 });
 
+/** `no_edge`: the plate would hold the part, but not with the free edge that the spacing and a skirt ask for. */
+export type Reason = Refusal | 'no_edge';
+
 /** Why a part cannot be laid out, for each part; null when it can. */
-export function refusals(job: Job): (Refusal | null)[] {
+export function refusals(job: Job): (Reason | null)[] {
+  const options = optionsOf(job);
   const bed = within(job.bed, job.edge);
-  return job.parts.map(({ outline, height }) => refusal(bed.excluded?.length ? hullOf(outline) : outline, height, bed, optionsOf(job)));
+  return job.parts.map(({ outline, height }) => {
+    const shape = bed.excluded?.length ? hullOf(outline) : outline;
+    const reason = refusal(shape, height, bed, options);
+    return reason === 'too_large' && refusal(shape, height, job.bed, { ...options, spacing: 0 }) === null ? 'no_edge' : reason;
+  });
 }
 
 /** Ever better layouts of a job. null gives the caller a moment between two steps. */
 export function* layouts(
   { edge, ...whole }: Job,
-  refused: readonly (Refusal | null)[],
+  refused: readonly (Reason | null)[],
   module: WebAssembly.Module | null,
   clock: Clock,
 ): Generator<Found | null, void> {
@@ -108,10 +116,16 @@ function repeated(plate: Placement[], wanted: number): Placement[][] {
 }
 
 function* several(job: Inner, items: readonly Item[]): Generator<Placement[][], void> {
-  const options = optionsOf(job);
+  const all = optionsOf(job);
   const hulls = items.map(({ outline }) => hullOf(outline));
-  let best: Placement[][] | null = null;
-  for (const bed of [job.bed, withWalls(job.bed)]) {
+  const tries = [
+    // with fifty different parts all turns take a minute, and none a few seconds
+    { bed: job.bed, options: { ...all, rotations: [0], compact: false }, isFirst: true },
+    { bed: job.bed, options: all, isFirst: false },
+    { bed: withWalls(job.bed), options: all, isFirst: false },
+  ];
+  let best: { plates: Placement[][]; isFirst: boolean } | null = null;
+  for (const { bed, options, isFirst } of tries) {
     const plates = spread(items, bed, options);
     if (!plates) continue;
     const kept = plates.map((plate) => plate.filter((placement) => !standsAround(hulls, job.bed, placement)));
@@ -121,11 +135,12 @@ function* several(job: Inner, items: readonly Item[]): Generator<Placement[][], 
     const again = left.flatMap((count, item) => (count > 0 ? [{ outline: hulls[item]!, count, item }] : []));
     const more = again.length > 0 ? spread(again, job.bed, options) : [];
     if (!more) continue;
-    const all = [...kept.filter((plate) => plate.length > 0), ...more.map((plate) => plate.map((p) => ({ ...p, item: again[p.item]!.item })))];
-    if (!best || all.length < best.length) {
-      best = all;
-      yield all;
+    const found = [...kept.filter((plate) => plate.length > 0), ...more.map((plate) => plate.map((p) => ({ ...p, item: again[p.item]!.item })))];
+    // without turns the plates are looser, so of as many the others are better
+    if (!best || found.length < best.plates.length + (best.isFirst ? 1 : 0)) {
+      best = { plates: found, isFirst };
+      yield found;
     }
-    if (isWhole) return;
+    if (isWhole && !isFirst) return;
   }
 }

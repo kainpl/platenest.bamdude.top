@@ -4,12 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../src/ui/App.tsx';
 import { stlFile, stubPage } from './page.ts';
-import { bracket, lid } from './shapes.ts';
+import { bracket, lid, prism } from './shapes.ts';
 
 let missing: Set<string>;
+let renamed: Map<string, string>;
 beforeEach(() => {
   localStorage.clear();
-  missing = stubPage();
+  ({ missing, renamed } = stubPage());
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -112,6 +113,24 @@ test('a bad file is named with its reason, the good one stays', async () => {
   await found(/^\d+ copies/);
 });
 
+test('a bad file added to a finished layout leaves it as it is', async () => {
+  await ready();
+  await add(stlFile('lid.stl', lid()));
+  await found(/^\d+ copies on a plate/);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Enough' })).toBeNull(), { timeout: 15000 });
+  const said: string[] = [];
+  const status = screen.getAllByRole('status').find((element) => /copies/.test(element.textContent))!;
+  const watch = new MutationObserver(() => said.push(status.textContent));
+  watch.observe(status, { childList: true, characterData: true, subtree: true });
+  await add(stlFile('empty.stl', []));
+  await screen.findByText(/There are no triangles in it/);
+  await new Promise((done) => setTimeout(done, 600)); // longer than the page waits before a search
+  watch.disconnect();
+  expect(said).toEqual([]);
+  expect(screen.queryByRole('button', { name: 'Enough' })).toBeNull();
+  expect(screen.getByRole('button', { name: DOWNLOAD })).toBeInTheDocument();
+});
+
 test('a part too tall for this printer says so in its row, and no longer after a printer change', async () => {
   await ready();
   await add(stlFile('mast.stl', bracket(300)));
@@ -120,6 +139,19 @@ test('a part too tall for this printer says so in its row, and no longer after a
   await choose('Model', 'H2S');
   await waitFor(() => expect(within(row).queryByText(/Too tall/)).toBeNull());
   await found(/^\d+ copies/);
+});
+
+test('a part that is too large only for the free edge says so', async () => {
+  await ready();
+  await choose('Model', 'A1');
+  await add(stlFile('tile.stl', prism([[0, 0], [255, 0], [255, 255], [0, 255]], 5, 0)));
+  const row = await rowOf('tile.stl');
+  expect(await within(row).findByText(/1 mm along the edge of the plate stays free\. Lower the spacing/, {}, { timeout: 5000 })).toBeInTheDocument();
+  const field = screen.getByLabelText('Spacing, mm');
+  expect(field).toHaveAccessibleDescription(/half of it/i);
+  await user.clear(field);
+  await user.type(field, '1');
+  await found(/^1 copy on a plate/);
 });
 
 test('with no part that fits there is a message and no download', async () => {
@@ -177,6 +209,13 @@ test('the list of printers that does not load offers "Try again"', async () => {
   await screen.findByRole('option', { name: 'Creality' });
 });
 
+test('a printer that its maker\'s file does not have is no endless wait', async () => {
+  renamed.set('creality.json', 'dremel.json');
+  await ready();
+  await choose('Maker', 'Creality');
+  expect(await screen.findByText(/The printer profile did not load/)).toBeInTheDocument();
+});
+
 test('the form comes back with the page, the parts do not', async () => {
   await ready();
   await choose('Model', 'H2D');
@@ -210,7 +249,7 @@ test('a printer whose profile draws a brim says how much spacing that takes', as
   expect(screen.getByText(/^Brims and supports are not counted/)).toBeInTheDocument();
   await choose('Maker', 'Anycubic');
   await choose('Model', 'Kobra 2 Neo');
-  expect(await found(/^The profile of this printer draws a brim of 5 mm around every part\. Raise the spacing to 10 mm/)).toBeInTheDocument();
+  expect(await found(/^The profile of this printer draws a brim of 5\.2 mm around every part\. Raise the spacing to 10\.3 mm/)).toBeInTheDocument();
   expect(screen.queryByText(/^Brims and supports are not counted/)).toBeNull();
 });
 

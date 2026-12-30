@@ -29,9 +29,11 @@ export function readStl(bytes: Uint8Array): Mesh {
   const expected = HEADER + FACET * count;
   // a binary file may say "solid" too, so its length decides first
   if (count < 0 || bytes.length !== expected) {
-    const start = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart().toLowerCase();
+    const hasMark = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+    const content = hasMark ? bytes.subarray(3) : bytes;
+    const start = new TextDecoder('latin1').decode(content.subarray(0, 4096)).trimStart().toLowerCase();
     if (start.startsWith('solid')) {
-      if (start.includes('facet')) return weld(textCorners(bytes));
+      if (start.includes('facet')) return weld(textCorners(content));
       if (bytes.length < HEADER) throw new StlError('empty');
     }
     if (count < 0 || count > MANY) throw new StlError('not_stl');
@@ -50,8 +52,11 @@ function textCorners(bytes: Uint8Array): Float32Array {
   const values: number[] = [];
   let facets = 0;
   let ended = false;
-  for (const [word, x, y, z] of content.matchAll(/\b(?:vertex\s+(\S+)\s+(\S+)\s+(\S+)|endfacet|endsolid)/gi)) {
-    ended = word.toLowerCase() === 'endsolid';
+  // a name may be any words, so it is taken together with the "solid" before it
+  const words = /\b(?:vertex\s+(\S+)\s+(\S+)\s+(\S+)|endfacet|(?:end)?solid\b(?:(?!\bfacet\s+normal\b)[^\r\n])*)/gi;
+  for (const [word, x, y, z] of content.matchAll(words)) {
+    if (/^solid/i.test(word)) continue;
+    ended = /^endsolid/i.test(word);
     if (x !== undefined) values.push(Number(x), Number(y), Number(z));
     else if (!ended) facets++;
   }

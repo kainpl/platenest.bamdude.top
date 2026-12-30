@@ -8,9 +8,14 @@ import type { Values } from './printers.ts';
 
 const first = (value: Values[string] | undefined): string | undefined => (typeof value === 'string' ? value : value?.[0]);
 
-/** The brim the profile itself draws around every part, in mm. One the slicer decides on by the part is not known here. */
+/** How far around every part the brim reaches that the profile itself draws, in mm. One the slicer decides on by the part is not known here. */
 export const brimOf = (values: Values): number =>
-  ['outer_only', 'outer_and_inner'].includes(first(values.brim_type) ?? '') ? Number(first(values.brim_width) ?? 0) : 0;
+  ['outer_only', 'outer_and_inner'].includes(first(values.brim_type) ?? '') 
+    ? Number(first(values.brim_width) ?? 0) + Number(first(values.brim_object_gap) ?? 0)
+    : 0;
+
+/** Whether the profile itself makes supports. */
+export const hasSupports = (values: Values): boolean => first(values.enable_support) === '1';
 
 /** How far outside the parts the skirt ends, in mm; 0 without one. */
 export function skirtOf(values: Values): number {

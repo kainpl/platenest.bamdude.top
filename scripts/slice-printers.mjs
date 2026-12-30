@@ -4,8 +4,8 @@
 //
 // The first plate holds copies at the outermost places the layout uses, the second one a set of two different parts.
 // That a slicer ends well does not prove the project: what it says of the first layer of each plate has to be the parts
-// that were put there, by name, area and place. Bambu Lab's printers are sliced in both slicers. A stopped run goes on
-// where it was: what the report has as good is not sliced again.
+// that were put there, by name, area and place. Bambu Lab's printers are sliced in both slicers, and a P1S once more with
+// as many plates as a project may have. A stopped run goes on where it was: what the report has as good is not sliced again.
 //
 // Printers whose preset cannot be sliced go into scripts/left-out.json by hand, with the reason.
 import { spawn } from 'node:child_process';
@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { areaOf, boundsOf, outlineOf, place } from 'platenest';
 import { layouts, refusals } from '../src/engine/plan.ts';
-import { projectBytes } from '../src/engine/project.ts';
+import { MAX_PLATES, projectBytes } from '../src/engine/project.ts';
 import { presetValues, projectSettings } from '../src/engine/settings.ts';
 import { brimOf, skirtOf } from '../src/engine/skirt.ts';
 import { nozzlesOf, zoneOf } from '../src/engine/zone.ts';
@@ -55,7 +55,7 @@ function bestOf(job) {
 }
 
 /** The project of a printer and what has to be on its plates. */
-function projectOf(file, preset, nozzle) {
+function projectOf({ file, preset, nozzle, count = 2 }) {
   const machine = file.machine[preset];
   const zone = zoneOf(machine, nozzle);
   const parts = partsFor(zone);
@@ -67,7 +67,7 @@ function projectOf(file, preset, nozzle) {
 
   const bounds = (copy) => boundsOf(place(parts[copy.item].outline, copy));
   const outermost = [0, 1, 2, 3].map((side) => full.plates[0].toSorted((a, b) => (side < 2 ? 1 : -1) * (bounds(a)[side] - bounds(b)[side]))[0]);
-  const plates = [[...new Set(outermost)], set.plates[0]];
+  const plates = Array.from({ length: count }, (_, i) => (i % 2 ? set.plates[0] : [...new Set(outermost)]));
   const bed = [machine.printable_area].flat().flatMap((points) => points.split(',')).map((point) => point.split('x').map(Number));
   const [left, front] = [0, 1].map((axis) => Math.min(...bed.map((point) => point[axis])));
   const expected = plates.map((plate) => {
@@ -127,8 +127,8 @@ function faultOf(plate, { names, box }, brim) {
   return off > 1 + brim ? `the parts are ${off.toFixed(1)} mm from where they were put: ${all.map(Math.round)} and not ${box.map(Math.round)}` : null;
 }
 
-async function slice({ exe, file, preset, nozzle }, folder) {
-  const project = projectOf(file, preset, nozzle);
+async function slice({ exe, ...task }, folder) {
+  const project = projectOf(task);
   if (!project) return 'the parts do not fit on the plate';
   const out = join(folder, 'out');
   rmSync(out, { recursive: true, force: true });
@@ -143,7 +143,7 @@ async function slice({ exe, file, preset, nozzle }, folder) {
     return code === null ? `stopped after ${LIMIT / 1000} s ${said}` : `exit ${code}: ${why}`;
   }
   const codes = readdirSync(out).filter((name) => name.endsWith('.gcode'));
-  if (codes.length !== 2) return `${codes.length} plates sliced`;
+  if (codes.length !== project.expected.length) return `${codes.length} plates sliced`;
   const plates = await entriesOf(join(out, 'out.3mf'), (name) => /^Metadata\/plate_\d+\.json$/.test(name));
   for (const [i, expected] of project.expected.entries()) {
     const plate = plates[`Metadata/plate_${i + 1}.json`];
@@ -176,6 +176,13 @@ for (const maker of read('index.json').makers) {
         }
       }
     }
+  }
+}
+
+if (!options.maker || options.maker === 'bambu-lab.json') {
+  for (const slicer of ['studio', 'orca']) {
+    const key = `${slicer}: ${MAX_PLATES} plates`;
+    if (results[key] !== 'ok') tasks.push({ key, exe: options[slicer], file: read('bambu-lab.json'), preset: 'Bambu Lab P1S 0.4 nozzle', nozzle: null, count: MAX_PLATES });
   }
 }
 

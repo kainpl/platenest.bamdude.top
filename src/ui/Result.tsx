@@ -1,9 +1,9 @@
 import type { Bed } from 'platenest';
 import { useMemo, useState } from 'react';
 import type { Found } from '../engine/plan.ts';
-import { fileNameOf } from '../engine/project.ts';
+import { fileNameOf, MAX_PLATES } from '../engine/project.ts';
 import { presetValues, projectSettings } from '../engine/settings.ts';
-import { brimOf } from '../engine/skirt.ts';
+import { brimOf, hasSupports } from '../engine/skirt.ts';
 import type { Dictionary, Locale } from '../text/index.ts';
 import type { Files } from '../worker/files.ts';
 import type { PageJob } from './job.ts';
@@ -13,6 +13,9 @@ import type { LayoutState } from './useLayout.ts';
 
 /** What the page waits for before there is anything to lay out. */
 export type Waiting = 'empty' | 'reading' | 'printer' | 'wrong';
+
+/** More different parts than this can take the search a minute. */
+const MANY_PARTS = 10;
 
 interface ResultProps {
   t: Dictionary['result'];
@@ -41,7 +44,7 @@ export function Result({ t, locale, layout: { status, found, refused, job, enoug
     if (found && job) return found.plates.length > 1 ? t.onPlates(found.copies, found.plates.length) : t.onPlate(found.copies, setsOf(job, refused, found));
     if (status === 'nothing') return refused.every((reason) => reason !== null) ? t.noneFits : t.setTooLarge;
     if (status === 'unsafe' || status === 'crashed') return t[status];
-    return t.searching;
+    return job && job.parts.length > MANY_PARTS ? t.searchingLong : t.searching;
   }
   const isBad = !found && ['nothing', 'unsafe', 'crashed'].includes(status);
 
@@ -53,7 +56,7 @@ export function Result({ t, locale, layout: { status, found, refused, job, enoug
         </p>
         {found && status === 'working' && (
           <p className="flex items-center gap-3 text-sm text-soft">
-            {t.oneMore}
+            {job?.mode === 'count' ? t.fewerPlates : t.oneMore}
             <button type="button" onClick={enough} className="cursor-pointer rounded-md border border-edge px-3 py-1.5 font-medium text-ink hover:bg-panel">
               {t.enough}
             </button>
@@ -85,7 +88,13 @@ export function Result({ t, locale, layout: { status, found, refused, job, enoug
 
       {found && job && (
         <>
-          <Download t={t} job={job} found={found} save={save} />
+          {plates.length > MAX_PLATES ? (
+            <p role="alert" className="mt-6 max-w-prose font-medium text-alarm">
+              {t.tooManyPlates(plates.length, MAX_PLATES)}
+            </p>
+          ) : (
+            <Download t={t} job={job} found={found} save={save} />
+          )}
           <aside className="mt-8 border-t border-line pt-6">
             <p className="max-w-prose">{t.bamdude}</p>
             <a
@@ -101,10 +110,10 @@ export function Result({ t, locale, layout: { status, found, refused, job, enoug
   );
 }
 
-/** How many whole sets are on the plate, or null when the copies are no set. */
+/** How many whole sets are on the plate, or null when the copies are no set or a part of it was left out. */
 function setsOf(job: PageJob, refused: LayoutState['refused'], found: Found): number | null {
-  const inSet = job.parts.reduce((sum, { count }, i) => sum + (refused[i] ? 0 : count), 0);
-  return job.mode === 'fill' && inSet > 1 ? found.copies / inSet : null;
+  const inSet = job.parts.reduce((sum, { count }) => sum + count, 0);
+  return job.mode === 'fill' && inSet > 1 && !refused.some(Boolean) ? found.copies / inSet : null;
 }
 
 function Arrow({ label, sign, isOff, onGo }: { label: string; sign: string; isOff: boolean; onGo(): void }) {
@@ -124,7 +133,12 @@ function Arrow({ label, sign, isOff, onGo }: { label: string; sign: string; isOf
 function Download({ t, job, found, save }: { t: Dictionary['result']; job: PageJob; found: Found; save: Files['save'] }) {
   const [state, setState] = useState<'ready' | 'saving' | 'failed'>('ready');
 
-  const brim = useMemo(() => brimOf(presetValues(job.printer.file, job.printer.preset)), [job]);
+  const profile = useMemo(() => {
+    const values = presetValues(job.printer.file, job.printer.preset);
+    return { brim: brimOf(values), hasSupports: hasSupports(values) };
+  }, [job]);
+  const isTooClose = profile.brim > job.spacing / 2;
+  const warnings = [job.printer.studioOnly && t.studioOnly, isTooClose && t.brim(profile.brim), profile.hasSupports && t.supports].filter((text) => text !== false);
 
   async function download() {
     if (state === 'saving') return;
@@ -146,6 +160,13 @@ function Download({ t, job, found, save }: { t: Dictionary['result']; job: PageJ
 
   return (
     <div className="mt-6">
+      {warnings.length > 0 && (
+        <div className="mb-4 max-w-prose space-y-2 text-sm font-medium">
+          {warnings.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+        </div>
+      )}
       <button
         type="button"
         onClick={download}
@@ -156,9 +177,8 @@ function Download({ t, job, found, save }: { t: Dictionary['result']; job: PageJ
       </button>
       <div role="alert">{state === 'failed' && <p className="mt-2 text-sm text-alarm">{t.notSaved}</p>}</div>
       <div className="mt-3 max-w-prose space-y-2 text-sm text-soft">
-        {job.printer.studioOnly && <p className="font-medium text-ink">{t.studioOnly}</p>}
         <p>{t.check}</p>
-        {brim > job.spacing / 2 ? <p className="font-medium text-ink">{t.brim(brim)}</p> : <p>{t.notCounted}</p>}
+        {!isTooClose && !profile.hasSupports && <p>{t.notCounted}</p>}
       </div>
     </div>
   );

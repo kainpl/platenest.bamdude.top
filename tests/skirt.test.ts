@@ -32,6 +32,9 @@ test('the brim a profile draws around every part, and the skirt beyond it', () =
   expect(brimOf({ ...brim, brim_type: 'outer_and_inner' })).toBe(5);
   for (const type of ['auto_brim', 'no_brim', 'inner_only', 'brim_ears']) expect(brimOf({ ...brim, brim_type: type })).toBe(0);
   expect(brimOf({ brim_width: '5' })).toBe(0);
+  // it starts beyond the gap
+  expect(brimOf({ ...brim, brim_object_gap: '0.15' })).toBeCloseTo(5.15);
+  expect(brimOf({ ...brim, brim_type: 'no_brim', brim_object_gap: '0.15' })).toBe(0);
   expect(skirtOf({ ...skirt, ...brim })).toBeCloseTo(10.84);
   expect(skirtOf({ ...skirt, ...brim, skirt_loops: '0' })).toBe(0);
 });

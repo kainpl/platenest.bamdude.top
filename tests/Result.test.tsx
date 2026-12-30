@@ -96,6 +96,16 @@ test('while the search goes on it can be ended', async () => {
   expect(screen.queryByRole('button', { name: 'Enough' })).toBeNull();
 });
 
+test('a wanted number is searched for fewer plates, and many parts are said to take long', () => {
+  const { rerender } = render(show(layout([plate(3), plate(3)], { status: 'working', job: job({ mode: 'count' }) })));
+  expect(screen.getByText('Looking for fewer plates…')).toBeInTheDocument();
+  const many = Array.from({ length: 11 }, () => ({ outline, height: 10, count: 1 }));
+  rerender(show(layout([], { status: 'working', found: null, job: job({ mode: 'count', parts: many }) })));
+  expect(screen.getByRole('status')).toHaveTextContent(/With this many different parts it can take a minute or two/);
+  rerender(show(layout([], { status: 'working', found: null })));
+  expect(screen.getByRole('status')).toHaveTextContent(/^Looking for a layout…$/);
+});
+
 test('the file is made from the layout on the screen', async () => {
   const state = layout([plate(3)], { job: job({ printer: { file, preset: 'Bambu Lab H2D 0.4 nozzle', nozzle: 2, studioOnly: false } }) });
   render(show(state));
@@ -137,11 +147,39 @@ test.each([
   ['nothing', [null], 'This many copies'],
   ['nothing', ['too_tall'], 'None of these parts fits'],
   ['unsafe', [null], 'did not pass the final check'],
-  ['crashed', [], 'ran out of memory'],
+  ['crashed', [], 'out of memory'],
 ] as const)('%s with %j says "%s" and gives no file', (status, refused, text) => {
   render(show(layout([], { status, refused: [...refused], found: null })));
   expect(screen.getByRole('status')).toHaveTextContent(text);
   expect(screen.queryByRole('button', { name: DOWNLOAD })).toBeNull();
+});
+
+test('a project takes 36 plates at most: more crash both slicers', () => {
+  const plates = (count: number) => Array.from({ length: count }, () => plate(1));
+  const { rerender } = render(show(layout(plates(36), { job: job({ mode: 'count' }) })));
+  expect(screen.getByRole('button', { name: DOWNLOAD })).toBeInTheDocument();
+  rerender(show(layout(plates(37), { job: job({ mode: 'count' }) })));
+  expect(screen.getByText(/37 plates.* at most 36/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: DOWNLOAD })).toBeNull();
+});
+
+test('sets with a part left out are not called full', () => {
+  const parts = [{ outline, height: 10, count: 1 }, { outline, height: 400, count: 2 }, { outline, height: 10, count: 1 }];
+  const files = ['bracket', 'mast', 'lid'].map((name) => ({ id: name, name }));
+  render(show(layout([[...plate(13), ...plate(13, 2)]], { refused: [null, 'too_tall', null], job: job({ parts, files }) })));
+  expect(screen.getByRole('status')).toHaveTextContent(/^26 copies on a plate$/);
+});
+
+test('what the profile draws around the parts is said before the button', () => {
+  const kobra = { file: makerFile('anycubic.json'), preset: 'Anycubic Kobra 2 Neo 0.4 nozzle', nozzle: null, studioOnly: false };
+  const { rerender } = render(show(layout([plate(3)], { job: job({ printer: kobra }) })));
+  const brim = screen.getByText(/draws a brim/);
+  expect(brim.compareDocumentPosition(screen.getByRole('button', { name: DOWNLOAD })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByText(/makes supports/)).toBeNull();
+  const supported = { ...file, process: { ...file.process, [file.presets[PRESET]!.process]: { ...file.process[file.presets[PRESET]!.process]!, enable_support: '1' } } };
+  rerender(show(layout([plate(3)], { job: job({ printer: { file: supported, preset: PRESET, nozzle: null, studioOnly: false } }) })));
+  expect(screen.getByText(/The profile of this printer makes supports/)).toBeInTheDocument();
+  expect(screen.queryByText(/^Brims and supports are not counted/)).toBeNull();
 });
 
 test('the way to BamDude comes with a layout, in the language of the page', () => {

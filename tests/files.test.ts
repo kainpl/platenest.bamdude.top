@@ -86,6 +86,24 @@ test('after a crash the other parts are read again', async () => {
   expect(LocalWorker.all[0]!.dead).toBe(true);
 });
 
+test('a part that kills the worker when it is read again is not forgotten', async () => {
+  const files = open();
+  await files.read('1', file('bracket.stl', binary(bracket())));
+  const heavy = file('heavy.stl', binary(lid()));
+  await files.read('2', heavy);
+  await expect(files.read('3', file('crash.stl', binary(lid())))).rejects.toThrow('crashed');
+  const settings = projectSettings(makerFile('bambu-lab.json'), 'Bambu Lab P1S 0.4 nozzle', null);
+  const save = () => files.save([{ id: '1', name: 'bracket' }, { id: '2', name: 'lid' }], settings, [[{ item: 1, x: 50, y: 50, angle: 0 }]]);
+  // this time there is no memory left for it
+  const name = vi.spyOn(heavy, 'name', 'get').mockReturnValue('crash.stl');
+  const saving = save();
+  const turning = files.turn('1', 'x180');
+  await expect(saving).rejects.toThrow('crashed');
+  expect(await turning).toMatchObject({ height: 10 });
+  name.mockRestore();
+  expect((await save()).length).toBeGreaterThan(1000);
+});
+
 test('a part that was dropped is not read again', async () => {
   const files = open();
   await files.read('1', file('bracket.stl', binary(bracket())));

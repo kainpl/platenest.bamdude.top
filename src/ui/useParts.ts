@@ -15,6 +15,8 @@ export interface Part {
   /** null until the file was read. */
   read: ReadPart | null;
   isReading: boolean;
+  /** Until all the files that were added with it are read. It is not laid out before, and a bad file changes nothing. */
+  isNew: boolean;
 }
 
 export interface Failure {
@@ -47,10 +49,10 @@ export function useParts(): Parts {
   const change = (id: string, values: Partial<Part>) =>
     setState((now) => ({ ...now, parts: now.parts.map((part) => (part.id === id ? { ...part, ...values } : part)) }));
 
-  function follow({ id, name }: Pick<Part, 'id' | 'name'>, orientation: Orientation, reading: Promise<ReadPart>) {
+  function follow({ id, name }: Pick<Part, 'id' | 'name'>, orientation: Orientation, reading: Promise<ReadPart>): Promise<void> {
     // a part may be gone by now, or lie another way
     const isAsked = (part: Part) => part.id === id && part.orientation === orientation;
-    reading.then(
+    return reading.then(
       (read) => setState((now) => ({ ...now, parts: now.parts.map((part) => (isAsked(part) ? { ...part, read, isReading: false } : part)) })),
       (error: unknown) =>
         setState((now) => {
@@ -68,14 +70,17 @@ export function useParts(): Parts {
       const room = MAX_PARTS - state.parts.length;
       const added = list.slice(0, room).map((file) => ({
         file,
-        part: { id: String(++count), name: file.name, orientation: 'as_is', set: '1', wanted: '1', read: null, isReading: true } satisfies Part,
+        part: { id: String(++count), name: file.name, orientation: 'as_is', set: '1', wanted: '1', read: null, isReading: true, isNew: true } satisfies Part,
       }));
       setState((now) => ({ parts: [...now.parts, ...added.map(({ part }) => part)], failures: [], leftOut: list.length - added.length }));
-      for (const { file, part } of added) follow(part, 'as_is', files.read(part.id, file));
+      const ids = new Set(added.map(({ part }) => part.id));
+      void Promise.all(added.map(({ file, part }) => follow(part, 'as_is', files.read(part.id, file)))).then(() =>
+        setState((now) => ({ ...now, parts: now.parts.map((part) => (ids.has(part.id) ? { ...part, isNew: false } : part)) })),
+      );
     },
     turn(part, orientation) {
       change(part.id, { orientation, isReading: true });
-      follow(part, orientation, files.turn(part.id, orientation));
+      void follow(part, orientation, files.turn(part.id, orientation));
     },
     change,
     remove(id) {

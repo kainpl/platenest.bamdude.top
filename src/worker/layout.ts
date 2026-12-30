@@ -1,6 +1,5 @@
-import type { Refusal } from 'platenest';
 import sparrowUrl from 'platenest/sparrow.wasm?url';
-import type { Found, Job } from '../engine/plan.ts';
+import type { Found, Job, Reason } from '../engine/plan.ts';
 
 export interface LayoutRequest {
   job: Job;
@@ -8,7 +7,7 @@ export interface LayoutRequest {
 }
 
 export type LayoutMessage =
-  | { kind: 'refused'; refused: (Refusal | null)[] }
+  | { kind: 'refused'; refused: (Reason | null)[] }
   | { kind: 'found'; found: Found }
   | { kind: 'end'; status: 'done' | 'nothing' | 'unsafe' };
 

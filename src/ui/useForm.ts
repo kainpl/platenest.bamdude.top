@@ -19,6 +19,8 @@ export function useForm() {
   const choice = choiceOf({ makers }, form.preset)!;
   const file = useJson<MakerFile>(choice.maker.file);
   const machine = file.value?.machine[form.preset] ?? null;
+  // a list and a file of two releases: the printer is not in its maker's file
+  const isUnknown = file.value !== null && machine === null;
   return {
     form,
     change: (values: Partial<Remembered>) => setChanges((all) => ({ ...all, ...values })),
@@ -27,10 +29,10 @@ export function useForm() {
     file: file.value,
     machine,
     nozzle: machine && nozzlesOf(machine) > 1 ? form.nozzle : null,
-    hasFailed: index.hasFailed || file.hasFailed,
+    hasFailed: index.hasFailed || file.hasFailed || isUnknown,
     retry() {
-      if (index.hasFailed) index.retry();
-      if (file.hasFailed) file.retry();
+      if (index.hasFailed || isUnknown) index.retry();
+      if (file.hasFailed || isUnknown) file.retry();
     },
   };
 }

@@ -43,7 +43,7 @@ export function Options({ t, values: { spacing, turn, straighten }, onChange }: 
         {t.title}
       </h2>
       <div className="mt-3 grid grid-cols-2 items-end gap-3">
-        <Field label={t.spacing} error={parseSpacing(spacing) === null ? t.wrongSpacing(MAX_SPACING) : null} className="self-start">
+        <Field label={t.spacing} error={parseSpacing(spacing) === null ? t.wrongSpacing(MAX_SPACING) : null} hint={t.spacingHint} className="self-start">
           {(field) => (
             <input
               {...field}
