@@ -21,6 +21,10 @@ describe('the headers of the server', () => {
   });
 });
 
+test('Cloudflare is told to leave the pages as they are', () => {
+  expect(nginx).toMatch(/default\s+"no-cache, no-transform";/);
+});
+
 const day = 24 * 60 * 60;
 const linux = spawnSync('rsync', ['--version']).status === 0;
 
