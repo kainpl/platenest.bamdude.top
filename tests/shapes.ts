@@ -4,7 +4,7 @@ type Corner = readonly [x: number, y: number, z: number];
 export type Triangle = readonly [Corner, Corner, Corner];
 
 /** A flat outline, counter-clockwise, with a height; every corner of it is seen from `apex`. */
-function prism(outline: readonly (readonly [number, number])[], height: number, apex: number): Triangle[] {
+export function prism(outline: readonly (readonly [number, number])[], height: number, apex: number): Triangle[] {
   const at = (i: number, z: number): Corner => [...outline[i % outline.length]!, z] as const;
   const caps = Array.from({ length: outline.length - 2 }, (_, i) => [apex, apex + i + 1, apex + i + 2] as const).flatMap(([a, b, c]): Triangle[] => [
     [at(a, height), at(b, height), at(c, height)],
