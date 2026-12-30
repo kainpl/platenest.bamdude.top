@@ -1,3 +1,4 @@
+import { type Outline, faults } from 'platenest';
 import { expect, test } from 'vitest';
 import type { Values } from '../src/engine/printers.ts';
 import { nozzlesOf, zoneOf } from '../src/engine/zone.ts';
@@ -67,6 +68,18 @@ test('eight points are two areas', () => {
     [[0, 0], [10, 0], [10, 10], [0, 10]],
     [[190, 0], [200, 0], [200, 10], [190, 10]],
   ]);
+});
+
+test('a corner written as one line in a list is kept free too', () => {
+  const { machine } = makerFile('qidi.json');
+  expect(zoneOf(machine['Qidi Q2 0.4 nozzle']!, null).excluded).toEqual([[[0, 0], [11, 0], [11, 16], [0, 16]]]);
+  // the corners of X-Max 4 are one line that goes round them all
+  const bed = zoneOf(machine['Qidi X-Max 4 0.4 nozzle']!, null);
+  expect(bed.excluded).toHaveLength(1);
+  const block: Outline = [{ outer: [[0, 0], [10, 0], [10, 10], [0, 10]], holes: [] }];
+  const fits = (x: number, y: number) => faults([{ outline: block, count: 1 }], bed, 0, [{ item: 0, x, y, angle: 0 }]).length === 0;
+  expect([[0, 0], [4, 15], [350, 379], [30, 379]].filter(([x, y]) => fits(x!, y!))).toEqual([]);
+  expect([[200, 200], [20, 20], [0, 200], [380, 0], [200, 380]].filter(([x, y]) => !fits(x!, y!))).toEqual([]);
 });
 
 test('every printer of the list has a zone', () => {

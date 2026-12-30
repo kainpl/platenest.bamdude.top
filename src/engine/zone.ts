@@ -10,13 +10,14 @@ export type Zone = Bed & Required<Pick<Bed, 'height' | 'allowed' | 'excluded'>>;
 
 type Value = string | readonly string[] | undefined;
 
-/** Points written as a list of "XxY" or as one line with commas. */
+const listOf = (value: Value): readonly string[] => (typeof value === 'string' ? [value] : (value ?? []));
+
+/** Points written as a list of "XxY", as one line with commas, or as a list with such a line in it. */
 const pointsOf = (value: Value): Point[] =>
-  (typeof value === 'string' ? value.split(',') : (value ?? []))
+  listOf(value)
+    .flatMap((line) => line.split(','))
     .map((point) => point.trim().split('x').map(Number))
     .filter((point): point is [number, number] => point.length === 2 && point.every(Number.isFinite));
-
-const listOf = (value: Value): readonly string[] => (typeof value === 'string' ? [value] : (value ?? []));
 
 interface Box {
   x0: number;
