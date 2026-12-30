@@ -17,6 +17,8 @@ export function projectSettings(file: MakerFile, preset: string, nozzle: number 
   const { filament_id: filamentId, ...values } = { ...file.process[process], ...file.filament[filament], ...file.machine[preset] };
   const variants = file.filament[filament]?.filament_extruder_variant;
   return {
+    // the slicers' own word for no such area; a project without the setting is one of another bed to OrcaSlicer
+    bed_exclude_area: ['0x0'],
     ...values,
     name: 'project_settings',
     from: 'project',

@@ -56,6 +56,17 @@ test('the printer settings survive', () => {
   }
 });
 
+// Both slicers know a mesh by its number alone, whatever file it lies in: two parts with one number are the first twice.
+test('every mesh of the file has a number of its own', () => {
+  const { files } = openProject(projectBytes(parts, P1S, [[at(0, 30, 30), at(1, 100, 100)]]));
+  const of = (path: string, what: RegExp) => [...textOf(files[path]).matchAll(what)].map(([, id]) => id!);
+  const meshes = [0, 1].flatMap((i) => of(`3D/Objects/part_${i}.model`, /<object id="(\d+)"/g));
+  const objects = of('3D/3dmodel.model', /<object id="(\d+)"/g);
+  expect(new Set([...meshes, ...objects]).size).toBe(4);
+  expect(of('3D/3dmodel.model', /<component [^>]*objectid="(\d+)"/g)).toEqual(meshes);
+  expect(of('Metadata/model_settings.config', /<part id="(\d+)"/g)).toEqual(meshes);
+});
+
 test('names from real life', () => {
   const names = ['Кришка <v2> & "final" 🙂', 'a', 'a', 'tab\there'];
   // four different heights: openProject counts equal parts as copies of one

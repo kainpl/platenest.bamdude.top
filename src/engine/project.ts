@@ -22,6 +22,9 @@ const clean = (name: string) =>
     .filter((character) => isCharacter(character.codePointAt(0)!))
     .join('');
 
+/** Both slicers know a mesh by this number alone, whatever file it lies in: no two parts may have the same. */
+const meshIdOf = (part: number) => 2 * part + 1;
+
 /**
  * The project with these plates. The meshes lie as they are to be printed, from (0, 0, 0); `item` of a placement counts
  * the parts.
@@ -32,17 +35,17 @@ export function projectBytes(
   plates: readonly (readonly Placement[])[],
 ): Uint8Array {
   const used = [...new Set(plates.flat().map(({ item }) => item))].sort((a, b) => a - b);
-  const idOf = (part: number) => String(2 * part + 2);
+  const idOf = (part: number) => String(meshIdOf(part) + 1);
   const objects = used.map(
     (i) =>
       `<object id="${idOf(i)}" p:UUID="${uuid(i + 1, '61cb-4c03-9d28-80fed5dfa1dc')}" type="model"><components>` +
-      `<component p:path="/3D/Objects/part_${i}.model" objectid="1" p:UUID="${uuid(i + 1, 'b206-40ff-9872-83e8017abed1')}" transform="${UNTURNED.join(' ')}"/>` +
+      `<component p:path="/3D/Objects/part_${i}.model" objectid="${meshIdOf(i)}" p:UUID="${uuid(i + 1, 'b206-40ff-9872-83e8017abed1')}" transform="${UNTURNED.join(' ')}"/>` +
       `</components></object>`,
   );
   const items = used.map((i) => `<item objectid="${idOf(i)}" transform="${UNTURNED.join(' ')}" printable="1"/>`);
   const configs = used.map((i) => {
     const name = `<metadata key="name" value="${attribute(clean(parts[i]!.name))}"/>`;
-    return `<object id="${idOf(i)}">${name}<metadata key="extruder" value="1"/><part id="1" subtype="normal_part">${name}<metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/></part></object>`;
+    return `<object id="${idOf(i)}">${name}<metadata key="extruder" value="1"/><part id="${meshIdOf(i)}" subtype="normal_part">${name}<metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/></part></object>`;
   });
 
   const files: Record<string, Uint8Array> = {
@@ -70,7 +73,7 @@ export function projectBytes(
 
 /** Written into one buffer: a mesh of two million triangles as strings takes several times the memory of the file. */
 function meshFile({ vertices, triangles }: Mesh, part: number): Uint8Array {
-  const head = `${XML}<model unit="millimeter" xml:lang="en-US" xmlns="${CORE}" xmlns:p="${PRODUCTION}" requiredextensions="p"><resources><object id="1" p:UUID="${uuid(part + 1, '81cb-4c03-9d28-80fed5dfa1dc')}" type="model"><mesh><vertices>`;
+  const head = `${XML}<model unit="millimeter" xml:lang="en-US" xmlns="${CORE}" xmlns:p="${PRODUCTION}" requiredextensions="p"><resources><object id="${meshIdOf(part)}" p:UUID="${uuid(part + 1, '81cb-4c03-9d28-80fed5dfa1dc')}" type="model"><mesh><vertices>`;
   const tail = '</triangles></mesh></object></resources></model>';
   let largest = vertices.length / 3;
   for (let i = 0; i < vertices.length; i++) largest = Math.max(largest, Math.abs(vertices[i]!));

@@ -49,3 +49,11 @@ test('every setting of the three presets is there', () => {
 test('H2D settings name the nozzle', () => {
   expect(projectSettings(bambu, 'Bambu Lab H2D 0.4 nozzle', 2)).toMatchObject({ filament_map: ['2'], filament_map_mode: 'Manual' });
 });
+
+// OrcaSlicer's command line takes a missing one for a change of the bed and moves every part to the middle.
+test('a bed without blocked areas says so', () => {
+  const file = makerFile('flsun.json');
+  expect(file.machine['FLSun Q5 0.4 nozzle']).not.toHaveProperty('bed_exclude_area');
+  expect(projectSettings(file, 'FLSun Q5 0.4 nozzle', null).bed_exclude_area).toEqual(['0x0']);
+  expect(projectSettings(makerFile('bambu-lab.json'), 'Bambu Lab P1S 0.4 nozzle', null).bed_exclude_area).toEqual(['0x0', '18x0', '18x28', '0x28']);
+});
