@@ -25,7 +25,7 @@ The runner takes jobs from `main` only. To go back to an older release, revert o
 
 The server is an Ubuntu with nginx 1.25.1 or newer from nginx.org, which reads `/etc/nginx/conf.d/*.conf`, rsync, and certbot with its nginx plugin (`python3-certbot-nginx`).
 
-**1. Cloudflare.** An `A` record `platenest` with the address of the server, proxied. SSL/TLS mode *Full (strict)*. Nothing that puts a script of its own into the page: Rocket Loader and the automatic Web Analytics stay off, the policy of the site blocks them anyway.
+**1. Cloudflare.** An `A` record `platenest` with the address of the server, proxied. SSL/TLS mode *Full (strict)*. Its automatic Web Analytics may stay on: the policy lets that script in, and a page through Cloudflare is therefore not byte for byte the published one. Rocket Loader stays off: the policy has no place for it.
 
 **2. The folder and its user.** The runner gets a user of its own, who owns this site and nothing else. The repository is public, and a runner should reach as little as possible.
 
@@ -65,3 +65,7 @@ sudo bash -c 'cd /home/platenest-runner/runner && ./svc.sh install platenest-run
 The user has no sudo and needs none. *Settings → Actions → General* has to say **Require approval for all external contributors**: a pull request may bring a workflow that asks for this runner, and it must not start by itself. Read `.github/` of such a pull request before approving its run.
 
 **6. The cache.** Two repository secrets, `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN`, a token with *Zone → Cache Purge → Purge* for this zone only. Without them the step says so and is passed over.
+
+**7. Statistics.** A repository variable `GA_ID` with the measurement ID of a web data stream for this address (*Google Analytics → Admin → Data streams*). It is no secret, every visitor sees it. Without it the site is built without Google Analytics. It takes effect with the next release.
+
+**8. Search.** The domain property `bamdude.top` in Google Search Console, confirmed by a DNS record, holds this address too. There, *Sitemaps* gets `https://platenest.bamdude.top/sitemap.xml`.

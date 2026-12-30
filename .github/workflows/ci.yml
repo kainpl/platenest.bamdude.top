@@ -30,8 +30,11 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env: &analytics
+          VITE_GA_ID: ${{ vars.GA_ID }}
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run e2e
+        env: *analytics
       - uses: actions/upload-artifact@v7
         if: github.ref == 'refs/heads/main'
         with:

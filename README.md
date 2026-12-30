@@ -69,7 +69,13 @@ It does not trust a slicer that ends without an error: the parts of the sliced p
 there, in their places. A printer whose own profile cannot be sliced goes into `scripts/left-out.json` with the reason,
 and `printers.mjs` runs once more.
 
-`node scripts/og.mjs` draws the picture for links again.
+`node scripts/og.mjs` draws the pictures for links again.
+
+## Statistics
+
+Google Analytics is in a build that got its measurement ID, `VITE_GA_ID=G-… npm run build`, and even there its script
+is loaded only after the visitor allows it. Without the variable nobody is asked, so a copy of this site counts nothing.
+What it may be told is in `src/ui/analytics.ts`: never a file, its name or a layout.
 
 ## Branches
 

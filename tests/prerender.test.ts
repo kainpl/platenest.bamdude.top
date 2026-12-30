@@ -28,7 +28,7 @@ describe.each([
     expect(page.documentElement.lang).toBe(locale);
     expect([...page.querySelectorAll('h1')].map((h1) => h1.textContent)).toEqual([texts[locale].title]);
     const { questions } = texts[locale].about;
-    expect(questions).toHaveLength(8);
+    expect(questions).toHaveLength(9);
     for (const { question, answer } of questions) {
       expect(text).toContain(question);
       expect(text).toContain(answer);
@@ -46,15 +46,23 @@ describe.each([
       expect(linkTo(`link[rel="alternate"][hreflang="${language}"]`)).toBe(SITE + address);
     }
     expect(meta('og:url')).toBe(SITE + path);
-    expect(meta('og:image')).toBe(`${SITE}/og.png`);
+    const picture = `public${meta('og:image')!.slice(SITE.length)}`;
+    expect(picture).toBe(locale === 'uk' ? 'public/og-uk.png' : 'public/og.png');
+    const png = readFileSync(picture);
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)].map(String)).toEqual([meta('og:image:width'), meta('og:image:height')]);
+    expect(meta('og:image:alt')).toBe(texts[locale].about.example.picture(EXAMPLE.placements.length));
     expect(meta('og:title')).toBe(page.title);
+    expect(meta('og:locale')).not.toBe(meta('og:locale:alternate'));
+    // without it Google shows a small picture or none
+    expect(meta('robots')).toBe('max-image-preview:large');
   });
 
   test('its structured data says what the page says', () => {
     const data = [...page.querySelectorAll('script[type="application/ld+json"]')].map((script) => JSON.parse(script.textContent!));
-    expect(data.map((item) => item['@type'])).toEqual(['WebApplication', 'FAQPage']);
-    expect(data[0]).toMatchObject({ url: SITE + path, inLanguage: locale, offers: { price: '0' } });
-    expect(data[1].mainEntity.map((item: { name: string; acceptedAnswer: { text: string } }) => ({ question: item.name, answer: item.acceptedAnswer.text }))).toEqual(
+    expect(data.map((item) => item['@type'])).toEqual(['WebSite', 'WebApplication', 'FAQPage']);
+    expect(data[0]).toMatchObject({ name: 'PlateNest', url: `${SITE}/` });
+    expect(data[1]).toMatchObject({ url: SITE + path, inLanguage: locale, offers: { price: '0' }, image: meta('og:image') });
+    expect(data[2].mainEntity.map((item: { name: string; acceptedAnswer: { text: string } }) => ({ question: item.name, answer: item.acceptedAnswer.text }))).toEqual(
       texts[locale].about.questions,
     );
   });

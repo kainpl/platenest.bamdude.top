@@ -1,5 +1,7 @@
 import { type Locale, texts } from '../text/index.ts';
 import { About } from './About.tsx';
+import { useAnalytics } from './analytics.ts';
+import { Consent } from './Consent.tsx';
 import { REPOSITORY, toBamDude } from './links.ts';
 import { Tool } from './Tool.tsx';
 
@@ -12,6 +14,7 @@ const LINK = 'text-ink underline underline-offset-2 hover:text-accent';
 
 export function App({ locale }: { locale: Locale }) {
   const t = texts[locale];
+  const analytics = useAnalytics();
   return (
     <>
       <header className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-4">
@@ -72,11 +75,19 @@ export function App({ locale }: { locale: Locale }) {
                 npm
               </a>
             </li>
+            {analytics.isPossible && (
+              <li>
+                <button type="button" onClick={analytics.ask} className={`cursor-pointer ${LINK}`}>
+                  {t.consent.change}
+                </button>
+              </li>
+            )}
           </ul>
           <p>{t.footer.presets}</p>
           <p>{t.footer.independent}</p>
         </div>
       </footer>
+      {analytics.isAsking && <Consent locale={locale} say={analytics.say} />}
     </>
   );
 }

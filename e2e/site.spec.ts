@@ -9,10 +9,11 @@ const file = (name: string, triangles: ReturnType<typeof bracket>) => ({ name, m
 const BRACKET = file('bracket.stl', bracket());
 const LID = file('lid.stl', lid());
 
-/** Every test fails on an error in the console, a broken policy among them, and on a request to anywhere else. */
-const test = base.extend<{ requests: string[] }>({
+/** Every test fails on an error in the console, a broken policy among them, and on a request to anywhere but the site and `others`. */
+const test = base.extend<{ others: string[]; requests: string[] }>({
+  others: [[], { option: true }],
   requests: [
-    async ({ page, baseURL }, use) => {
+    async ({ page, baseURL, others }, use) => {
       const requests: string[] = [];
       const troubles: string[] = [];
       page.on('request', (request) => requests.push(request.url()));
@@ -22,7 +23,8 @@ const test = base.extend<{ requests: string[] }>({
       page.on('console', (message) => ['error', 'warning'].includes(message.type()) && troubles.push(message.text()));
       await use(requests);
       expect(troubles).toEqual([]);
-      expect(requests.filter((url) => !url.startsWith(`${baseURL}/`) && !url.startsWith(`blob:${baseURL}/`))).toEqual([]);
+      const known = [baseURL, `blob:${baseURL}`, ...others];
+      expect(requests.filter((url) => !known.some((origin) => url.startsWith(`${origin}/`)))).toEqual([]);
     },
     { auto: true },
   ],
@@ -99,6 +101,27 @@ test('a phone-sized window has no sideways scroll', async ({ page }) => {
   await page.locator('input[type=file]').setInputFiles([BRACKET, LID]);
   await expect(page.getByRole('button', { name: uk.result.download })).toBeEnabled();
   expect(await overflow()).toBe(0);
+});
+
+test.describe('with an ID for Google Analytics', () => {
+  const [tag, collector] = ['https://www.googletagmanager.com', 'https://region1.google-analytics.com'];
+  test.skip(!process.env.VITE_GA_ID, 'the site was built without one');
+  test.use({ others: [tag, collector] });
+  test('it starts after a yes, and the policy lets it', async ({ page, requests }) => {
+    const toGoogle = () => requests.filter((url) => url.startsWith(tag) || url.startsWith(collector));
+    // in place of Google's script, one that sends as that does
+    await page.route(`${tag}/**`, (route) => route.fulfill({ contentType: 'text/javascript', body: `fetch('${collector}/g/collect', { method: 'POST', mode: 'no-cors' })` }));
+    await page.route(`${collector}/**`, (route) => route.fulfill({ status: 204 }));
+    await page.goto('/uk/');
+    await expect(page.getByText(uk.consent.text)).toBeVisible();
+    await page.locator('input[type=file]').setInputFiles(BRACKET);
+    await finish(page, uk.result.enough, uk.result.download);
+    expect(toGoogle()).toEqual([]);
+
+    await page.getByRole('button', { name: uk.consent.yes, exact: true }).click();
+    await expect.poll(toGoogle).toEqual([`${tag}/gtag/js?id=${process.env.VITE_GA_ID}`, `${collector}/g/collect`]);
+    await expect(page.getByText(uk.consent.text)).toBeHidden();
+  });
 });
 
 test.describe('without JavaScript', () => {
