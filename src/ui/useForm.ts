@@ -9,13 +9,17 @@ export function useForm() {
   const index = useJson<PrinterIndex>('index.json');
   const [changes, setChanges] = useState<Partial<Remembered>>({});
   const kept = useMemo(() => (index.value ? remembered(storageOfPage(), index.value) : FIRST), [index.value]);
-  const form = useMemo(() => ({ ...kept, ...changes }), [kept, changes]);
+  const { makers } = index.value ?? FIRST_INDEX;
+  const form = useMemo(() => {
+    const all = { ...kept, ...changes };
+    // the list may be loading again, or be a new one that no longer has the printer
+    return choiceOf({ makers }, all.preset) ? all : { ...all, preset: kept.preset };
+  }, [kept, changes, makers]);
   const hasChanged = index.value !== null && Object.keys(changes).length > 0;
   useEffect(() => {
     if (hasChanged) remember(storageOfPage(), form);
   }, [hasChanged, form]);
 
-  const { makers } = index.value ?? FIRST_INDEX;
   const choice = choiceOf({ makers }, form.preset)!;
   const file = useJson<MakerFile>(choice.maker.file);
   const machine = file.value?.machine[form.preset] ?? null;

@@ -9,10 +9,11 @@ import type { Values } from './printers.ts';
 const first = (value: Values[string] | undefined): string | undefined => (typeof value === 'string' ? value : value?.[0]);
 
 /** How far around every part the brim reaches that the profile itself draws, in mm. One the slicer decides on by the part is not known here. */
-export const brimOf = (values: Values): number =>
-  ['outer_only', 'outer_and_inner'].includes(first(values.brim_type) ?? '') 
-    ? Number(first(values.brim_width) ?? 0) + Number(first(values.brim_object_gap) ?? 0)
-    : 0;
+export function brimOf(values: Values): number {
+  const width = Number(first(values.brim_width) ?? 0);
+  if (width <= 0 || !['outer_only', 'outer_and_inner'].includes(first(values.brim_type) ?? '')) return 0;
+  return width + Number(first(values.brim_object_gap) ?? 0);
+}
 
 /** Whether the profile itself makes supports. */
 export const hasSupports = (values: Values): boolean => first(values.enable_support) === '1';

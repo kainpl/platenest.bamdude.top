@@ -8,9 +8,11 @@ import { bracket, lid, prism } from './shapes.ts';
 
 let missing: Set<string>;
 let renamed: Map<string, string>;
+let changeIndex: (index: string) => string;
 beforeEach(() => {
   localStorage.clear();
-  ({ missing, renamed } = stubPage());
+  changeIndex = (index) => index;
+  ({ missing, renamed } = stubPage(undefined, undefined, (index) => changeIndex(index)));
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -154,6 +156,15 @@ test('a part that is too large only for the free edge says so', async () => {
   await found(/^1 copy on a plate/);
 });
 
+test('less spacing is not offered where the strip for the skirt is what lacks', async () => {
+  await ready();
+  await choose('Maker', 'Anker');
+  await choose('Nozzle size', '0.2 mm');
+  await add(stlFile('tile.stl', prism([[0, 0], [230, 0], [230, 230], [0, 230]], 5, 0)));
+  const row = await rowOf('tile.stl');
+  expect(await within(row).findByText(/4\.5 mm along the edge of the plate stays free\. Turn the part or choose another printer/, {}, { timeout: 5000 })).toBeInTheDocument();
+});
+
 test('with no part that fits there is a message and no download', async () => {
   await ready();
   await add(stlFile('mast.stl', bracket(300)));
@@ -214,6 +225,28 @@ test('a printer that its maker\'s file does not have is no endless wait', async 
   await ready();
   await choose('Maker', 'Creality');
   expect(await screen.findByText(/The printer profile did not load/)).toBeInTheDocument();
+});
+
+test.each(['still has', 'no longer has'])('"Try again" keeps the page when the new list %s the printer', async (has) => {
+  renamed.set('creality.json', 'dremel.json');
+  await ready();
+  await add(stlFile('lid.stl', lid()));
+  await rowOf('lid.stl');
+  await choose('Maker', 'Creality');
+  const again = await screen.findByRole('button', { name: 'Try again' });
+  renamed.clear();
+  if (has === 'no longer has') {
+    changeIndex = (text) => {
+      const index = JSON.parse(text) as { makers: { name: string }[] };
+      return JSON.stringify({ ...index, makers: index.makers.filter(({ name }) => name !== 'Creality') });
+    };
+  }
+  await user.click(again);
+  await screen.findByRole('option', { name: 'Anycubic' });
+  expect(screen.getByLabelText('Maker')).toHaveDisplayValue(has === 'still has' ? 'Creality' : 'Bambu Lab');
+  expect(screen.getByText('lid.stl')).toBeInTheDocument();
+  await found(/^\d+ copies/);
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
 });
 
 test('the form comes back with the page, the parts do not', async () => {

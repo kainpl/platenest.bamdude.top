@@ -99,6 +99,8 @@ test('while the search goes on it can be ended', async () => {
 test('a wanted number is searched for fewer plates, and many parts are said to take long', () => {
   const { rerender } = render(show(layout([plate(3), plate(3)], { status: 'working', job: job({ mode: 'count' }) })));
   expect(screen.getByText('Looking for fewer plates…')).toBeInTheDocument();
+  rerender(show(layout([plate(3)], { status: 'working', job: job({ mode: 'count' }) })));
+  expect(screen.getByText('Looking for a tighter layout…')).toBeInTheDocument();
   const many = Array.from({ length: 11 }, () => ({ outline, height: 10, count: 1 }));
   rerender(show(layout([], { status: 'working', found: null, job: job({ mode: 'count', parts: many }) })));
   expect(screen.getByRole('status')).toHaveTextContent(/With this many different parts it can take a minute or two/);

@@ -35,8 +35,11 @@ export class UnsafeLayout extends Error {}
 const TURNS = { 0: [0], 90: [0, 90, 180, 270], 180: [0, 180] };
 const optionsOf = ({ spacing, turn, straighten }: Inner) => ({ ...DEFAULTS, spacing, rotations: TURNS[turn], compact: straighten && turn === 90 });
 
-/** `no_edge`: the plate would hold the part, but not with the free edge that the spacing and a skirt ask for. */
-export type Reason = Refusal | 'no_edge';
+/**
+ * The plate would hold the part, but not with what stays free along its edge: `no_edge` when less spacing helps,
+ * `no_strip` when the strip for a skirt is too much by itself.
+ */
+export type Reason = Refusal | 'no_edge' | 'no_strip';
 
 /** Why a part cannot be laid out, for each part; null when it can. */
 export function refusals(job: Job): (Reason | null)[] {
@@ -45,7 +48,10 @@ export function refusals(job: Job): (Reason | null)[] {
   return job.parts.map(({ outline, height }) => {
     const shape = bed.excluded?.length ? hullOf(outline) : outline;
     const reason = refusal(shape, height, bed, options);
-    return reason === 'too_large' && refusal(shape, height, job.bed, { ...options, spacing: 0 }) === null ? 'no_edge' : reason;
+    if (reason !== 'too_large') return reason;
+    const fitsWithoutSpacing = (whole: Bed) => refusal(shape, height, whole, { ...options, spacing: 0 }) === null;
+    if (fitsWithoutSpacing(bed)) return 'no_edge';
+    return fitsWithoutSpacing(job.bed) ? 'no_strip' : reason;
   });
 }
 
@@ -120,7 +126,7 @@ function* several(job: Inner, items: readonly Item[]): Generator<Placement[][], 
   const hulls = items.map(({ outline }) => hullOf(outline));
   const tries = [
     // with fifty different parts all turns take a minute, and none a few seconds
-    { bed: job.bed, options: { ...all, rotations: [0], compact: false }, isFirst: true },
+    ...(job.turn === 0 ? [] : [{ bed: job.bed, options: { ...all, rotations: [0], compact: false }, isFirst: true }]),
     { bed: job.bed, options: all, isFirst: false },
     { bed: withWalls(job.bed), options: all, isFirst: false },
   ];

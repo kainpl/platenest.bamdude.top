@@ -108,6 +108,7 @@ export const uk: Dictionary = {
     searchingLong: 'Шукаємо розкладку… Стільки різних деталей можуть зайняти хвилину-дві.',
     oneMore: 'Шукаємо, чи влізе ще одна…',
     fewerPlates: 'Шукаємо, чи вистачить менше столів…',
+    tighter: 'Шукаємо щільнішу розкладку…',
     enough: 'Досить',
     onPlate: (count, sets) => `${copies(count)} на столі${sets === null ? '' : `, ${counted(sets, 'повний комплект', 'повні комплекти', 'повних комплектів')}`}`,
     onPlates: (count, plates) => `${copies(count)} на ${plates} ${plural.select(plates) === 'one' ? 'столі' : 'столах'}`,

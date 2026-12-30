@@ -100,6 +100,7 @@ export const en = {
     searchingLong: 'Looking for a layout… With this many different parts it can take a minute or two.',
     oneMore: 'Looking for one more…',
     fewerPlates: 'Looking for fewer plates…',
+    tighter: 'Looking for a tighter layout…',
     enough: 'Enough',
     onPlate: (count: number, sets: number | null) =>
       `${copies(count)} on a plate${sets === null ? '' : `, ${sets === 1 ? '1 full set' : `${sets} full sets`}`}`,

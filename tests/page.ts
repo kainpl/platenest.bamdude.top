@@ -28,14 +28,16 @@ class PageWorker {
   }
 }
 
-/** Gives the page its workers and the real printer files. `missing` names the files that do not load now, `renamed` others that come instead. */
-export function stubPage(missing = new Set<string>(), renamed = new Map<string, string>()) {
+/** Gives the page its workers and the real printer files. `missing` names the files that do not load now, `renamed` others that come instead,
+ * `change` makes another list of printers. */
+export function stubPage(missing = new Set<string>(), renamed = new Map<string, string>(), change = (index: string) => index) {
   vi.stubGlobal('Worker', PageWorker);
   vi.stubGlobal('fetch', async (address: string | URL) => {
     const name = String(address).split('/printers/')[1];
     const path = `public/printers/${renamed.get(name ?? '') ?? name}`;
     if (!name || missing.has(name) || !existsSync(path)) return new Response('', { status: 404 });
-    return new Response(readFileSync(path));
+    const text = readFileSync(path, 'utf8');
+    return new Response(name === 'index.json' ? change(text) : text);
   });
   return { missing, renamed };
 }

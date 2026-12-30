@@ -56,7 +56,7 @@ export function Result({ t, locale, layout: { status, found, refused, job, enoug
         </p>
         {found && status === 'working' && (
           <p className="flex items-center gap-3 text-sm text-soft">
-            {job?.mode === 'count' ? t.fewerPlates : t.oneMore}
+            {job?.mode !== 'count' ? t.oneMore : plates.length > 1 ? t.fewerPlates : t.tighter}
             <button type="button" onClick={enough} className="cursor-pointer rounded-md border border-edge px-3 py-1.5 font-medium text-ink hover:bg-panel">
               {t.enough}
             </button>

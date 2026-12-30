@@ -39,7 +39,12 @@ test('the name of a text file may be any words, and it may start with a byte ord
   const content = new TextDecoder().decode(ascii(bracket()));
   expect(readStl(text(content.replace(/solid \w*/, 'solid Vertex holder v2 facet').replace(/endsolid.*/, 'endsolid Vertex 1 2 3 endfacet')))).toEqual(whole);
   expect(readStl(new Uint8Array([0xef, 0xbb, 0xbf, ...text(content)]))).toEqual(whole);
-  expect(readStl(text(content.replaceAll(/\s+/g, ' ')))).toEqual(whole);
+  expect(readStl(text(content.replace(/endsolid.*/, 'endsolid_part')))).toEqual(whole);
+  expect(readStl(text(content.replace(/solid \w*/, 'solidPart').replace(/endsolid.*/, 'endsolidPart')))).toEqual(whole);
+  const line = content.replaceAll(/\s+/g, ' ');
+  expect(readStl(text(line))).toEqual(whole);
+  expect(readStl(text(line.replaceAll('normal 0', 'normal0')))).toEqual(whole);
+  expect(readStl(text(line.replaceAll('normal 0 0 0 ', '')))).toEqual(whole);
 });
 
 test('minus zero is zero', () => {

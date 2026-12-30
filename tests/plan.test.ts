@@ -105,7 +105,9 @@ test('a part that fits the plate but not beside the free edge is refused for tha
   const tile = (side: number) => part(meshOf(prism([[0, 0], [side, 0], [side, side], [0, side]], 10, 0)));
   expect(refusals(job({ parts: [tile(255), tile(257), tile(254)], bed: PLAIN }))).toEqual(['no_edge', 'too_large', null]);
   expect(refusals(job({ parts: [tile(255)], bed: PLAIN, spacing: 1 }))).toEqual([null]);
-  expect(refusals(job({ parts: [tile(250)], bed: PLAIN, spacing: 0, edge: 5 }))).toEqual(['no_edge']);
+  // here less spacing is no help: the strip for the skirt stays
+  expect(refusals(job({ parts: [tile(250)], bed: PLAIN, spacing: 0, edge: 5 }))).toEqual(['no_strip']);
+  expect(refusals(job({ parts: [tile(250), tile(246)], bed: PLAIN, spacing: 2, edge: 5 }))).toEqual(['no_strip', 'no_edge']);
   // the reason is about the bed: around the free corner of a P1S a tile does not fit at all
   expect(refusals(job({ parts: [tile(255)] }))).toEqual(['too_large']);
 });
@@ -123,6 +125,10 @@ test('of as many plates the layout with all the turns is kept', () => {
   const found = run({ mode: 'count', parts: [brackets(5), lids(3)] });
   expect(found.map(({ plates }) => plates.length)).toEqual([1, 1]);
   expect(found.at(-1)!.plates.flat().some(({ angle }) => angle !== 0)).toBe(true);
+});
+
+test('without turns the same layout is not made twice', () => {
+  expect(run({ mode: 'count', parts: [brackets(60), lids(40)], bed: PLAIN, turn: 0 })).toHaveLength(1);
 });
 
 test('a part that fits only when turned does not stop the others', () => {

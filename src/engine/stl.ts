@@ -53,7 +53,7 @@ function textCorners(bytes: Uint8Array): Float32Array {
   let facets = 0;
   let ended = false;
   // a name may be any words, so it is taken together with the "solid" before it
-  const words = /\b(?:vertex\s+(\S+)\s+(\S+)\s+(\S+)|endfacet|(?:end)?solid\b(?:(?!\bfacet\s+normal\b)[^\r\n])*)/gi;
+  const words = /\b(?:vertex\s+(\S+)\s+(\S+)\s+(\S+)|endfacet|(?:end)?solid(?:(?!\bfacet\s+(?:normal|outer))[^\r\n])*)/gi;
   for (const [word, x, y, z] of content.matchAll(words)) {
     if (/^solid/i.test(word)) continue;
     ended = /^endsolid/i.test(word);

@@ -57,7 +57,8 @@ export function Parts({ t, parts: { parts, failures, leftOut, add, turn, change,
     const reason = refused.get(id);
     if (!reason) return null;
     if (reason === 'too_tall') return t.tooTall(height ?? 0);
-    return reason === 'no_edge' ? t.noEdge(spacing / 2 + edge, spacing > 0) : t.refusals[reason];
+    if (reason === 'no_edge' || reason === 'no_strip') return t.noEdge(spacing / 2 + edge, reason === 'no_edge');
+    return t.refusals[reason];
   }
   return (
     <section aria-labelledby="parts">
