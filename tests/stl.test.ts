@@ -51,8 +51,9 @@ test.each([
   ['not_stl', 'a PLY', text('ply\nformat ascii 1.0')],
   ['not_stl', 'a page', text(`<html>${' '.repeat(200)}</html>`)],
   ['damaged', 'binary that ends early', binary(bracket()).slice(0, -30)],
-  ['damaged', 'text that ends early', ascii(bracket()).slice(0, 400)],
-  ['damaged', 'text with a word for a number', text('solid a\nfacet\nvertex 0 0 zero\nvertex 1 0 0\nvertex 0 1 0\nendfacet')],
+  ['damaged', 'text that ends between two triangles', ascii(bracket()).slice(0, 400)],
+  ['damaged', 'text that ends in the middle of a number', ascii(bracket()).slice(0, 290)],
+  ['damaged', 'text with a word for a number', text('solid a\nfacet\nvertex 0 0 zero\nvertex 1 0 0\nvertex 0 1 0\nendfacet\nendsolid')],
   ['damaged', 'a corner that is nowhere', binary([nowhere])],
 ])('%s: %s', (code, _, bytes) => {
   expect(() => readStl(bytes)).toThrow(expect.objectContaining({ code }));

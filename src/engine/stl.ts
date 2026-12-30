@@ -49,12 +49,14 @@ function textCorners(bytes: Uint8Array): Float32Array {
   const content = new TextDecoder('latin1').decode(bytes);
   const values: number[] = [];
   let facets = 0;
-  for (const [, x, y, z] of content.matchAll(/\b(?:vertex\s+(\S+)\s+(\S+)\s+(\S+)|endfacet)/gi)) {
-    if (x === undefined) facets++;
-    else values.push(Number(x), Number(y), Number(z));
+  let ended = false;
+  for (const [word, x, y, z] of content.matchAll(/\b(?:vertex\s+(\S+)\s+(\S+)\s+(\S+)|endfacet|endsolid)/gi)) {
+    ended = word.toLowerCase() === 'endsolid';
+    if (x !== undefined) values.push(Number(x), Number(y), Number(z));
+    else if (!ended) facets++;
   }
   // a file that ends early may end in the middle of a number, which still reads as one
-  if (values.length !== 9 * facets) throw new StlError('damaged');
+  if (!ended || values.length !== 9 * facets) throw new StlError('damaged');
   return Float32Array.from(values);
 }
 
