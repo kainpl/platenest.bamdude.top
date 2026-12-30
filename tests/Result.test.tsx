@@ -25,7 +25,7 @@ const job = (values: Partial<PageJob> = {}): PageJob => ({
   turn: 90,
   straighten: true,
   files: [{ id: 'a', name: 'bracket' }],
-  printer: { file, preset: PRESET, nozzle: null, studioOnly: false },
+  printer: { file, preset: PRESET, nozzle: null, studioOnly: false, custom: false },
   ...values,
 });
 const layout = (plates: Placement[][], values: Partial<LayoutState<PageJob>> = {}): LayoutState<PageJob> => ({
@@ -109,7 +109,7 @@ test('a wanted number is searched for fewer plates, and many parts are said to t
 });
 
 test('the file is made from the layout on the screen', async () => {
-  const state = layout([plate(3)], { job: job({ printer: { file, preset: 'Bambu Lab H2D 0.4 nozzle', nozzle: 2, studioOnly: false } }) });
+  const state = layout([plate(3)], { job: job({ printer: { file, preset: 'Bambu Lab H2D 0.4 nozzle', nozzle: 2, studioOnly: false, custom: false } }) });
   render(show(state));
   await user.click(screen.getByRole('button', { name: DOWNLOAD }));
   expect(save).toHaveBeenCalledExactlyOnceWith(state.job!.files, projectSettings(file, 'Bambu Lab H2D 0.4 nozzle', 2), state.found!.plates);
@@ -141,7 +141,7 @@ test('a file that cannot be made is said, and can be asked for again', async () 
 test('H3C says that only Bambu Studio knows it', () => {
   const { rerender } = render(show(layout([plate(3)])));
   expect(screen.queryByText(/OrcaSlicer does not have this printer/)).toBeNull();
-  rerender(show(layout([plate(3)], { job: job({ printer: { file, preset: PRESET, nozzle: null, studioOnly: true } }) })));
+  rerender(show(layout([plate(3)], { job: job({ printer: { file, preset: PRESET, nozzle: null, studioOnly: true, custom: false } }) })));
   expect(screen.getByText(/OrcaSlicer does not have this printer/)).toBeInTheDocument();
 });
 
@@ -173,13 +173,13 @@ test('sets with a part left out are not called full', () => {
 });
 
 test('what the profile draws around the parts is said before the button', () => {
-  const kobra = { file: makerFile('anycubic.json'), preset: 'Anycubic Kobra 2 Neo 0.4 nozzle', nozzle: null, studioOnly: false };
+  const kobra = { file: makerFile('anycubic.json'), preset: 'Anycubic Kobra 2 Neo 0.4 nozzle', nozzle: null, studioOnly: false, custom: false };
   const { rerender } = render(show(layout([plate(3)], { job: job({ printer: kobra }) })));
   const brim = screen.getByText(/draws a brim/);
   expect(brim.compareDocumentPosition(screen.getByRole('button', { name: DOWNLOAD })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.queryByText(/makes supports/)).toBeNull();
   const supported = { ...file, process: { ...file.process, [file.presets[PRESET]!.process]: { ...file.process[file.presets[PRESET]!.process]!, enable_support: '1' } } };
-  rerender(show(layout([plate(3)], { job: job({ printer: { file: supported, preset: PRESET, nozzle: null, studioOnly: false } }) })));
+  rerender(show(layout([plate(3)], { job: job({ printer: { file: supported, preset: PRESET, nozzle: null, studioOnly: false, custom: false } }) })));
   expect(screen.getByText(/The profile of this printer makes supports/)).toBeInTheDocument();
   expect(screen.queryByText(/^Brims and supports are not counted/)).toBeNull();
 });

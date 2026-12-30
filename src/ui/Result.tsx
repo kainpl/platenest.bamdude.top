@@ -177,7 +177,7 @@ function Download({ t, job, found, save }: { t: Dictionary['result']; job: PageJ
       </button>
       <div role="alert">{state === 'failed' && <p className="mt-2 text-sm text-alarm">{t.notSaved}</p>}</div>
       <div className="mt-3 max-w-prose space-y-2 text-sm text-soft">
-        <p>{t.check}</p>
+        <p>{job.printer.custom ? t.checkCustom : t.check}</p>
         {!isTooClose && !profile.hasSupports && <p>{t.notCounted}</p>}
       </div>
     </div>

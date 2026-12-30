@@ -5,5 +5,5 @@ import type { MakerFile } from '../engine/printers.ts';
 export interface PageJob extends Job {
   /** In the order of `parts`; the name is that of the part in the project. */
   files: { id: string; name: string }[];
-  printer: { file: MakerFile; preset: string; nozzle: number | null; studioOnly: boolean };
+  printer: { file: MakerFile; preset: string; nozzle: number | null; studioOnly: boolean; custom: boolean };
 }

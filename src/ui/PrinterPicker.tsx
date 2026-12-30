@@ -1,7 +1,7 @@
 import type { Model, PrinterIndex } from '../engine/printers.ts';
 import type { Dictionary } from '../text/index.ts';
 import { Field } from './Field.tsx';
-import type { Choice } from './form.ts';
+import { type Choice, MAX_SIDE, MIN_SIDE, parseSide, type TypedSize } from './form.ts';
 
 interface PrinterPickerProps {
   t: Dictionary['printer'];
@@ -9,17 +9,23 @@ interface PrinterPickerProps {
   choice: Choice;
   /** Which nozzle prints, for a printer whose nozzles reach differently. */
   nozzle: number | null;
+  /** Of a custom printer. */
+  size: TypedSize | null;
   hasFailed: boolean;
   onPreset(preset: string): void;
   onNozzle(nozzle: number): void;
+  onSize(size: TypedSize): void;
   onRetry(): void;
 }
 
-export function PrinterPicker({ t, makers, choice: { maker, model, printer }, nozzle, hasFailed, onPreset, onNozzle, onRetry }: PrinterPickerProps) {
+const SIDES = ['width', 'depth', 'height'] as const;
+
+export function PrinterPicker({ t, makers, choice: { maker, model, printer }, nozzle, size, hasFailed, onPreset, onNozzle, onSize, onRetry }: PrinterPickerProps) {
   /** The same nozzle size where the other model has it. */
   const presetOf = ({ printers }: Model) =>
     (printers.find(({ label }) => label === printer.label) ?? printers.find(({ label }) => label === '0.4') ?? printers[0]!).preset;
-  const shortName = (name: string) => (name.startsWith(`${maker.name} `) ? name.slice(maker.name.length + 1) : name);
+  const shortName = (name: string) =>
+    maker.custom ? name.replace(/^Generic (.+) Printer$/, '$1') : name.startsWith(`${maker.name} `) ? name.slice(maker.name.length + 1) : name;
 
   return (
     <section aria-labelledby="printer">
@@ -35,8 +41,10 @@ export function PrinterPicker({ t, makers, choice: { maker, model, printer }, no
               onChange={({ target }) => onPreset(presetOf(makers.find(({ name }) => name === target.value)!.models[0]!))}
               className="field w-full"
             >
-              {makers.map(({ name }) => (
-                <option key={name}>{name}</option>
+              {makers.map(({ name, custom }) => (
+                <option key={name} value={name}>
+                  {custom ? t.custom : name}
+                </option>
               ))}
             </select>
           )}
@@ -79,6 +87,28 @@ export function PrinterPicker({ t, makers, choice: { maker, model, printer }, no
           </Field>
         )}
       </div>
+      {size && (
+        <>
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            {SIDES.map((side) => (
+              <Field key={side} label={t.sides[side]} error={parseSide(size[side]) === null ? t.wrongSide(MIN_SIDE, MAX_SIDE) : null}>
+                {(field) => (
+                  <input
+                    {...field}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={size[side]}
+                    onChange={({ target }) => onSize({ ...size, [side]: target.value })}
+                    className="field w-full"
+                  />
+                )}
+              </Field>
+            ))}
+          </div>
+          <p className="mt-1 text-sm text-soft">{t.sidesHint}</p>
+        </>
+      )}
       <div role="alert">
         {hasFailed && (
           <p className="mt-3 text-sm text-alarm">

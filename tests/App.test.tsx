@@ -78,6 +78,62 @@ test('another model keeps the nozzle size when it can', async () => {
   expect(screen.getByLabelText('Maker')).toHaveDisplayValue('Creality');
 });
 
+const CUSTOM = 'Custom printer (your bed size)';
+const type = async (label: string, text: string) => {
+  await user.clear(screen.getByLabelText(label));
+  await user.type(screen.getByLabelText(label), text);
+};
+
+test('a custom printer takes the size of its bed, others have no such fields', async () => {
+  await ready();
+  expect(screen.queryByLabelText('Width X, mm')).toBeNull();
+  await choose('Maker', CUSTOM);
+  // what the slicer's own profile says
+  expect(await screen.findByLabelText('Width X, mm')).toHaveValue('250');
+  expect(screen.getByLabelText('Height Z, mm')).toHaveValue('250');
+  await add(stlFile('bracket.stl', bracket()));
+  await found(/^\d+ copies on a plate/);
+
+  await type('Width X, mm', '120');
+  await type('Depth Y, mm', '110,5');
+  expect(screen.getByText(/^120 × 110\.5 mm from above/)).toBeInTheDocument();
+  await found(/^\d copies on a plate/);
+  expect(screen.getByText(/^The project carries a general profile/)).toBeInTheDocument();
+
+  // the bed is the person's, whatever firmware runs it
+  await choose('Model', 'Marlin');
+  expect(screen.getByLabelText('Width X, mm')).toHaveValue('120');
+  await choose('Maker', 'Creality');
+  expect(screen.queryByLabelText('Width X, mm')).toBeNull();
+  await found(/^\d\d copies on a plate/);
+  expect(screen.queryByText(/^The project carries a general profile/)).toBeNull();
+});
+
+test('a part taller than a custom printer prints is refused by the height that was typed', async () => {
+  await ready();
+  await choose('Maker', CUSTOM);
+  await screen.findByLabelText('Height Z, mm');
+  await add(stlFile('mast.stl', bracket(300)));
+  expect(await within(await rowOf('mast.stl')).findByText(/Too tall: .*250 mm/, {}, { timeout: 5000 })).toBeInTheDocument();
+  await type('Height Z, mm', '400');
+  await found(/^\d+ copies/);
+});
+
+test('a bed of no size is named, and nothing is laid out with a guess', async () => {
+  await ready();
+  await choose('Maker', CUSTOM);
+  await screen.findByLabelText('Width X, mm');
+  await add(stlFile('bracket.stl', bracket()));
+  await found(/^\d+ copies/);
+  await type('Width X, mm', '5');
+  expect(screen.getByLabelText('Width X, mm')).toHaveAccessibleDescription('A number from 50 to 2000');
+  expect(screen.getByLabelText('Depth Y, mm')).toBeValid();
+  // the last bed that was one stays in the picture
+  expect(screen.getByText(/^250 × 250 mm from above/)).toBeInTheDocument();
+  expect(screen.getByText('Correct the marked number to get a layout.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: DOWNLOAD })).toBeNull();
+});
+
 test('"straighten" is off and disabled unless turns are by 90°, and comes back', async () => {
   await ready();
   const box = screen.getByLabelText('Straighten parts');
@@ -260,6 +316,18 @@ test('the form comes back with the page, the parts do not', async () => {
   expect(screen.getByLabelText('Model')).toHaveDisplayValue('H2D');
   expect(screen.getByLabelText('Turns')).toHaveDisplayValue('Do not turn');
   expect(screen.queryByText('lid.stl')).toBeNull();
+});
+
+test('the bed of a custom printer comes back with the page', async () => {
+  await ready();
+  await choose('Maker', CUSTOM);
+  await screen.findByLabelText('Width X, mm');
+  await type('Width X, mm', '330');
+  document.body.innerHTML = '';
+  await ready();
+  expect(screen.getByLabelText('Maker')).toHaveDisplayValue(CUSTOM);
+  expect(await screen.findByLabelText('Width X, mm')).toHaveValue('330');
+  expect(screen.getByLabelText('Depth Y, mm')).toHaveValue('250');
 });
 
 test('a printer whose profile draws a skirt keeps room for it, and the page says so', async () => {

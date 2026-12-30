@@ -3,7 +3,7 @@
     "bambuStudio": "v02.09.02.65",
     "orcaSlicer": "v2.5.5"
   },
-  "models": 445,
+  "models": 441,
   "makers": [
     "Bambu Lab",
     "Anker",
@@ -18,7 +18,6 @@
     "Comgrow",
     "Creality",
     "Cubicon",
-    "Custom Printer",
     "DeltaMaker",
     "Dremel",
     "Elegoo",

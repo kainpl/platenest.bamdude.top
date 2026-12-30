@@ -81,6 +81,7 @@ export function About({ locale }: { locale: Locale }) {
             <li key={maker}>{maker}</li>
           ))}
         </ul>
+        <p>{printers.custom}</p>
         <p className="text-sm text-soft">{printers.missing}</p>
       </Section>
       <Section title={questionsTitle}>

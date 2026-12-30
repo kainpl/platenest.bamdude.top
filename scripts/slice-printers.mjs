@@ -5,7 +5,8 @@
 // The first plate holds copies at the outermost places the layout uses, the second one a set of two different parts.
 // That a slicer ends well does not prove the project: what it says of the first layer of each plate has to be the parts
 // that were put there, by name, area and place. Bambu Lab's printers are sliced in both slicers, and a P1S once more with
-// as many plates as a project may have. A stopped run goes on where it was: what the report has as good is not sliced again.
+// as many plates as a project may have. A custom printer is sliced with other beds too. A stopped run goes on where it
+// was: what the report has as good is not sliced again.
 //
 // Printers whose preset cannot be sliced go into scripts/left-out.json by hand, with the reason.
 import { spawn } from 'node:child_process';
@@ -14,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { areaOf, boundsOf, outlineOf, place } from 'platenest';
+import { withSize } from '../src/engine/custom.ts';
 import { layouts, refusals } from '../src/engine/plan.ts';
 import { MAX_PLATES, projectBytes } from '../src/engine/project.ts';
 import { presetValues, projectSettings } from '../src/engine/settings.ts';
@@ -36,6 +38,8 @@ const PRINTERS = new URL('../public/printers/', import.meta.url);
 const HEIGHT = 3;
 const SPACING = 2;
 const LIMIT = 120_000;
+/** Beds for the custom printers besides their own. */
+const SIZES = [{ width: 180, depth: 200.5, height: 170 }, { width: 420, depth: 350, height: 500 }];
 const read = (name) => JSON.parse(readFileSync(new URL(name, PRINTERS), 'utf8'));
 
 /** The bracket and the lid, small enough for some of each on the smallest plate. */
@@ -173,6 +177,10 @@ for (const maker of read('index.json').makers) {
         for (const slicer of slicers) {
           const key = `${slicer}: ${preset}${nozzle ? `, nozzle ${nozzle}` : ''}`;
           if (results[key] !== 'ok') tasks.push({ key, exe: options[slicer], file, preset, nozzle });
+          for (const size of maker.custom ? SIZES : []) {
+            const sized = `${key}, ${Object.values(size).join(' × ')} mm`;
+            if (results[sized] !== 'ok') tasks.push({ key: sized, exe: options[slicer], file: withSize(file, preset, size), preset, nozzle });
+          }
         }
       }
     }

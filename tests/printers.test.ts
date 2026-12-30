@@ -14,6 +14,13 @@ test('Bambu Lab comes first and the makers are all there', () => {
   expect(index.sources).toEqual({ bambuStudio: 'v02.09.02.65', orcaSlicer: 'v2.5.5' });
 });
 
+test('the printers for a bed of any size come next, under every firmware the slicer has', () => {
+  const custom = index.makers.filter((maker) => maker.custom);
+  expect(custom).toEqual([index.makers[1]]);
+  expect(custom[0]).toMatchObject({ name: 'Custom Printer', file: 'custom-printer.json', slicer: 'orca' });
+  expect(custom[0]!.models.map(({ name }) => /^Generic (.+) Printer$/.exec(name)?.[1])).toEqual(['Klipper', 'Marlin', 'Repetier', 'RRF', 'ToolChanger']);
+});
+
 test('P1S has the presets both slicers know', () => {
   expect(makerFile('bambu-lab.json').presets['Bambu Lab P1S 0.4 nozzle']).toEqual({
     process: '0.20mm Standard @BBL X1C',
@@ -33,6 +40,9 @@ test.each([
   ['creality.json', 'Creality Ender-3 0.2 nozzle', 'filament', 'Generic PLA @Creality'],
   // the first one
   ['custom-printer.json', 'MyKlipper 0.2 nozzle', 'process', '0.08mm Extra Fine @MyKlipper'],
+  // its profile names nothing
+  ['custom-printer.json', 'MyMarlin 0.4 nozzle', 'process', '0.20mm Standard @MyMarlin'],
+  ['custom-printer.json', 'MyMarlin 0.4 nozzle', 'filament', 'Generic PLA @System'],
   // a condition instead of a list
   ['prusa.json', 'Prusa CORE One 0.4 nozzle', 'process', '0.20mm SPEED @CORE One 0.4'],
   // its maker has none for it, the library of all makers has

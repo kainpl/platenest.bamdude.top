@@ -44,6 +44,9 @@ What the slicers want, learned the hard way:
   out as the first part twice, and the slicer says nothing (`project.ts`).
 - **A project without `bed_exclude_area` is one of another bed** to OrcaSlicer's command line, which then moves the parts
   (`settings.ts`).
+- **What differs from a preset has to be named.** Where a slicer has the preset itself, its window takes from the project
+  only the settings listed in `different_settings_to_system`, the rest from its own preset. A typed bed that is not
+  listed there opens as the 250 × 250 mm of the preset, and nothing is said (`custom.ts`, `settings.ts`).
 - **A skirt has to stay on the bed.** Where a profile draws one, its reach is kept free along the edge (`skirt.ts`).
 
 ## The printers
@@ -57,6 +60,9 @@ node scripts/printers.mjs --studio <BambuStudio> --orca <OrcaSlicer>
 
 A preset gets the process and the filament its maker names. A third of the makers name one that is not made for that
 printer; then the script takes what the slicer would take in its place (`startsWith` in the script).
+
+OrcaSlicer's own printers for a machine without a preset (Klipper, Marlin, RepRapFirmware, Repetier) come second in the
+list, and the page asks for the size of their bed: a rectangle with the zero point at its front left corner.
 
 Then slice a project for every printer with the command line of the same versions. It takes about half an hour, can be
 stopped, and goes on where it was:
