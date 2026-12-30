@@ -1,3 +1,4 @@
+import { EndType, inflatePathsD, JoinType } from 'clipper2-ts';
 import type { Bed, Point } from 'platenest';
 import type { Values } from './printers.ts';
 
@@ -6,6 +7,10 @@ import type { Values } from './printers.ts';
 // (`get_real_skirt_dist` in OrcaSlicer's PrintConfig.cpp); what a profile does not say is the slicer's default.
 
 const first = (value: Values[string] | undefined): string | undefined => (typeof value === 'string' ? value : value?.[0]);
+
+/** The brim the profile itself draws around every part, in mm. One the slicer decides on by the part is not known here. */
+export const brimOf = (values: Values): number =>
+  ['outer_only', 'outer_and_inner'].includes(first(values.brim_type) ?? '') ? Number(first(values.brim_width) ?? 0) : 0;
 
 /** How far outside the parts the skirt ends, in mm; 0 without one. */
 export function skirtOf(values: Values): number {
@@ -19,7 +24,8 @@ export function skirtOf(values: Values): number {
     const width = first(values[name]) ?? '0';
     return width.endsWith('%') ? (parseFloat(width) / 100) * nozzle : Number(width);
   };
-  return number('skirt_distance', 2) + Math.max(loops, 1) * (widthOf('initial_layer_line_width') || widthOf('line_width') || nozzle);
+  // the distance is counted from the brim
+  return brimOf(values) + number('skirt_distance', 2) + Math.max(loops, 1) * (widthOf('initial_layer_line_width') || widthOf('line_width') || nozzle);
 }
 
 /** The bed without a strip along its edge, counted from its own corner. */
@@ -30,31 +36,15 @@ export function within(bed: Bed, edge: number): Bed {
     ...bed,
     width: bed.width - 2 * edge,
     depth: bed.depth - 2 * edge,
-    ...(bed.allowed && { allowed: bed.allowed.map((area) => moved(narrowed(area, edge))) }),
+    ...(bed.allowed && { allowed: bed.allowed.flatMap((area) => narrowed(area, edge)).map(moved) }),
     ...(bed.excluded && { excluded: bed.excluded.map(moved) }),
   };
 }
 
-/** What stays of a polygon when each side moves inwards. Of one with a hollow it is less than could stay. */
-function narrowed(polygon: readonly Point[], edge: number): Point[] {
-  const next = (points: readonly Point[], i: number) => points[(i + 1) % points.length]!;
-  const isLeft = polygon.reduce((sum, [x, y], i) => sum + x * next(polygon, i)[1] - next(polygon, i)[0] * y, 0) > 0;
-  let left: Point[] = [...polygon];
-  for (const [i, [ax, ay]] of polygon.entries()) {
-    const [bx, by] = next(polygon, i);
-    const length = Math.hypot(bx - ax, by - ay);
-    if (length < 1e-6) continue;
-    const sign = isLeft ? 1 : -1;
-    /** How far a point is inside the moved side. */
-    const inside = ([x, y]: Point) => (sign * ((bx - ax) * (y - ay) - (by - ay) * (x - ax))) / length - edge;
-    left = left.flatMap((point, j): Point[] => {
-      const other = next(left, j);
-      const [here, there] = [inside(point), inside(other)];
-      const kept: Point[] = here >= 0 ? [point] : [];
-      if (here >= 0 === there >= 0) return kept;
-      const t = here / (here - there);
-      return [...kept, [point[0] + t * (other[0] - point[0]), point[1] + t * (other[1] - point[1])]];
-    });
-  }
-  return left;
+/** What stays of an area when its edge moves inwards; it may fall apart. */
+function narrowed(area: readonly Point[], by: number): Point[][] {
+  const isRight = area.reduce((sum, [x, y], i) => sum + x * area[(i + 1) % area.length]![1] - area[(i + 1) % area.length]![0] * y, 0) < 0;
+  // Clipper grows what runs clockwise
+  const path = (isRight ? area.toReversed() : area).map(([x, y]) => ({ x, y }));
+  return inflatePathsD([path], -by, JoinType.Miter, EndType.Polygon, 2, 4).map((left) => left.map(({ x, y }): Point => [x, y]));
 }

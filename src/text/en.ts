@@ -114,6 +114,8 @@ export const en = {
     check:
       'Check the filament and the process in the slicer: the project carries the printer’s default ones. If your slicer does not have this printer, it warns but still opens the project. Add the printer first to avoid that.',
     notCounted: 'Brims and supports are not counted. If you use them, raise the spacing.',
+    brim: (width: number) =>
+      `The profile of this printer draws a brim of ${mm(width)} mm around every part. Raise the spacing to ${mm(2 * width)} mm or turn the brim off in the slicer, or the parts come off joined together.`,
     unsafe: 'This layout did not pass the final check, so there is no file. Change the spacing or the turns.',
     crashed: 'The browser ran out of memory or the search failed. Try smaller files.',
     bamdude:

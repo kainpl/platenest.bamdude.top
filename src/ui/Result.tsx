@@ -2,7 +2,8 @@ import type { Bed } from 'platenest';
 import { useMemo, useState } from 'react';
 import type { Found } from '../engine/plan.ts';
 import { fileNameOf } from '../engine/project.ts';
-import { projectSettings } from '../engine/settings.ts';
+import { presetValues, projectSettings } from '../engine/settings.ts';
+import { brimOf } from '../engine/skirt.ts';
 import type { Dictionary, Locale } from '../text/index.ts';
 import type { Files } from '../worker/files.ts';
 import type { PageJob } from './job.ts';
@@ -123,6 +124,8 @@ function Arrow({ label, sign, isOff, onGo }: { label: string; sign: string; isOf
 function Download({ t, job, found, save }: { t: Dictionary['result']; job: PageJob; found: Found; save: Files['save'] }) {
   const [state, setState] = useState<'ready' | 'saving' | 'failed'>('ready');
 
+  const brim = useMemo(() => brimOf(presetValues(job.printer.file, job.printer.preset)), [job]);
+
   async function download() {
     if (state === 'saving') return;
     setState('saving');
@@ -155,7 +158,7 @@ function Download({ t, job, found, save }: { t: Dictionary['result']; job: PageJ
       <div className="mt-3 max-w-prose space-y-2 text-sm text-soft">
         {job.printer.studioOnly && <p className="font-medium text-ink">{t.studioOnly}</p>}
         <p>{t.check}</p>
-        <p>{t.notCounted}</p>
+        {brim > job.spacing / 2 ? <p className="font-medium text-ink">{t.brim(brim)}</p> : <p>{t.notCounted}</p>}
       </div>
     </div>
   );

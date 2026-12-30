@@ -203,6 +203,17 @@ test('a printer whose profile draws a skirt keeps room for it, and the page says
   expect(x).toBeGreaterThan(6);
 });
 
+test('a printer whose profile draws a brim says how much spacing that takes', async () => {
+  await ready();
+  await add(stlFile('bracket.stl', bracket()));
+  await found(/^\d+ copies on a plate/);
+  expect(screen.getByText(/^Brims and supports are not counted/)).toBeInTheDocument();
+  await choose('Maker', 'Anycubic');
+  await choose('Model', 'Kobra 2 Neo');
+  expect(await found(/^The profile of this printer draws a brim of 5 mm around every part\. Raise the spacing to 10 mm/)).toBeInTheDocument();
+  expect(screen.queryByText(/^Brims and supports are not counted/)).toBeNull();
+});
+
 test('files dropped anywhere on the page are added, and a part can be removed', async () => {
   await ready();
   const dataTransfer = { types: ['Files'], files: [stlFile('lid.stl', lid())] };

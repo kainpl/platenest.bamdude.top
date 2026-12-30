@@ -1,8 +1,8 @@
-import { boundsOf, faults, outlineOf, place } from 'platenest';
+import { areaOf, boundsOf, faults, outlineOf, place } from 'platenest';
 import { expect, test } from 'vitest';
 import { layouts, refusals } from '../src/engine/plan.ts';
 import { presetValues } from '../src/engine/settings.ts';
-import { skirtOf, within } from '../src/engine/skirt.ts';
+import { brimOf, skirtOf, within } from '../src/engine/skirt.ts';
 import { zoneOf } from '../src/engine/zone.ts';
 import { makerFile } from './makers.ts';
 import { bracket, meshOf } from './shapes.ts';
@@ -26,6 +26,16 @@ test('a profile that says nothing gets what the slicer takes: one loop 2 mm away
   expect(skirtOf({ nozzle_diameter: ['0.4'] })).toBeCloseTo(2.4);
 });
 
+test('the brim a profile draws around every part, and the skirt beyond it', () => {
+  const brim = { brim_type: 'outer_only', brim_width: '5' };
+  expect(brimOf(brim)).toBe(5);
+  expect(brimOf({ ...brim, brim_type: 'outer_and_inner' })).toBe(5);
+  for (const type of ['auto_brim', 'no_brim', 'inner_only', 'brim_ears']) expect(brimOf({ ...brim, brim_type: type })).toBe(0);
+  expect(brimOf({ brim_width: '5' })).toBe(0);
+  expect(skirtOf({ ...skirt, ...brim })).toBeCloseTo(10.84);
+  expect(skirtOf({ ...skirt, ...brim, skirt_loops: '0' })).toBe(0);
+});
+
 test('a plain bed stays plain, free areas keep their place', () => {
   const bed = { width: 200, depth: 100, height: 50, allowed: [], excluded: [[[0, 0], [20, 0], [20, 20], [0, 20]] as [number, number][]] };
   expect(within(bed, 5)).toEqual({ width: 190, depth: 90, height: 50, allowed: [], excluded: [[[-5, -5], [15, -5], [15, 15], [-5, 15]]] });
@@ -43,6 +53,16 @@ test('a round bed and a six-sided one are narrower on every side', () => {
   // the corners at the sides are blunt, so they move by more than the strip
   expect(right - left).toBeLessThan(zone.width - 8);
   expect(right - left).toBeGreaterThan(zone.width - 12);
+});
+
+test('a bed with hollows in its edge keeps what is between them', () => {
+  const zone = zoneOf(makerFile('artillery.json').machine['Artillery M1 Pro 0.2 nozzle']!, null);
+  const inner = within(zone, 3).allowed!.map((outer) => ({ outer, holes: [] }));
+  expect(areaOf(inner)).toBeGreaterThan(0.93 * areaOf(zone.allowed.map((outer) => ({ outer, holes: [] }))));
+  const [left, front, right, back] = boundsOf(inner);
+  expect(Math.min(left, front)).toBeGreaterThanOrEqual(-0.01);
+  expect(right).toBeLessThanOrEqual(zone.width - 6 + 0.01);
+  expect(back).toBeLessThanOrEqual(zone.depth - 6 + 0.01);
 });
 
 test('the skirt of an Ender-3 Max stays on its bed', () => {
