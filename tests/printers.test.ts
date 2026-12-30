@@ -51,6 +51,7 @@ describe.each(index.makers.map((maker) => [maker.name, maker] as const))('%s', (
         expect(numbers.length === 2 && numbers.every(Number.isFinite), `${preset}: ${point}`).toBe(true);
       }
       expect(Number(machine.printable_height), preset).toBeGreaterThan(0);
+      expect(machine.belt_printer ?? '0', `${preset} is a belt`).toBe('0');
     }
   });
 

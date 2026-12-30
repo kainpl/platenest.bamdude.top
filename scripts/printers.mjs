@@ -97,6 +97,10 @@ function cut(makers, folder, slicer, name, alsoInOrca) {
       skipped.push([preset, broken[preset]]);
       continue;
     }
+    if (machine.belt_printer === '1') {
+      skipped.push([preset, 'a belt has no plates']);
+      continue;
+    }
     const process = list(machine.default_print_profile)[0];
     const filament = list(machine.default_filament_profile)[0];
     const [processPreset, filamentPreset] = [flatten(makers, folder, 'process', process), flatten(makers, folder, 'filament', filament)];
