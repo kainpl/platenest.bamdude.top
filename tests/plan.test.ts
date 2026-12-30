@@ -11,7 +11,7 @@ const PLAIN = { width: 256, depth: 256, height: 250, allowed: [], excluded: [] }
 const part = (mesh: Mesh, count = 1) => ({ outline: outlineOf(mesh), height: heightOf(mesh), count });
 const brackets = (count = 1) => part(meshOf(bracket()), count);
 const lids = (count = 1) => part(meshOf(lid()), count);
-const job = (values: Partial<Job> & Pick<Job, 'parts'>): Job => ({ mode: 'fill', bed: P1S, spacing: 2, turn: 90, straighten: true, ...values });
+const job = (values: Partial<Job> & Pick<Job, 'parts'>): Job => ({ mode: 'fill', bed: P1S, edge: 0, spacing: 2, turn: 90, straighten: true, ...values });
 
 const checked: [Job, Found][] = [];
 /** Every layout of a job, in order. */

@@ -19,16 +19,19 @@ interface ResultProps {
   layout: LayoutState<PageJob>;
   /** Of the chosen printer; null until its profile loads. */
   bed: Bed | null;
+  /** What stays free along the edge of that bed for a skirt. */
+  edge: number;
   waiting: Waiting | null;
   save: Files['save'];
 }
 
-export function Result({ t, locale, layout: { status, found, refused, job, enough }, bed, waiting, save }: ResultProps) {
+export function Result({ t, locale, layout: { status, found, refused, job, enough }, bed, edge, waiting, save }: ResultProps) {
   const [number, setNumber] = useState(0);
   const plates = found?.plates ?? [];
   const shown = Math.max(0, Math.min(number, plates.length - 1));
   const outlines = useMemo(() => job?.parts.map(({ outline }) => outline) ?? [], [job]);
   const area = job?.bed ?? bed ?? { width: 256, depth: 256 };
+  const strip = job?.edge ?? edge;
   const isBlocked = Boolean(area.allowed?.length || area.excluded?.length);
   const onPlate = plates[shown]?.length ?? 0;
 
@@ -68,6 +71,7 @@ export function Result({ t, locale, layout: { status, found, refused, job, enoug
         <p>
           {t.view(area.width, area.depth)}
           {isBlocked && <> {t.hatched}</>}
+          {strip > 0 && <> {t.skirt(strip)}</>}
         </p>
         {plates.length > 1 && (
           <div className="flex items-center gap-1">

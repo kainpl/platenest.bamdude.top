@@ -1,8 +1,14 @@
 import type { Settings } from 'platenest';
-import type { MakerFile } from './printers.ts';
+import type { MakerFile, Values } from './printers.ts';
 
 /** The project format the file declares; the slicer writes its own when it saves. */
 export const PROJECT_VERSION = '02.05.00.66';
+
+/** What the printer, its process and its filament say together; a later preset decides a setting they share, as in the slicer. */
+export function presetValues(file: MakerFile, preset: string): Values {
+  const { process, filament } = file.presets[preset]!;
+  return { ...file.process[process], ...file.filament[filament], ...file.machine[preset] };
+}
 
 /**
  * The settings of a project for this printer, with the process and the filament its maker starts it with. `nozzle` is
@@ -13,8 +19,7 @@ export const PROJECT_VERSION = '02.05.00.66';
  */
 export function projectSettings(file: MakerFile, preset: string, nozzle: number | null): Settings {
   const { process, filament, bedType } = file.presets[preset]!;
-  // a later preset decides a setting they share, as in the slicer
-  const { filament_id: filamentId, ...values } = { ...file.process[process], ...file.filament[filament], ...file.machine[preset] };
+  const { filament_id: filamentId, ...values } = presetValues(file, preset);
   const variants = file.filament[filament]?.filament_extruder_variant;
   return {
     // the slicers' own word for no such area; a project without the setting is one of another bed to OrcaSlicer

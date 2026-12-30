@@ -78,7 +78,7 @@ test('the list under the tool is the list of the tool', () => {
 test('the example is what the page makes of the bracket', () => {
   const outline = outlineOf(meshOf(bracket()));
   const bed = zoneOf(makerFile('bambu-lab.json').machine['Bambu Lab P1S 0.4 nozzle']!, null);
-  const job = { mode: 'fill', parts: [{ outline, height: 10, count: 1 }], bed, spacing: 2, turn: 90, straighten: true } as const;
+  const job = { mode: 'fill', parts: [{ outline, height: 10, count: 1 }], bed, edge: 0, spacing: 2, turn: 90, straighten: true } as const;
   let copies = 0;
   for (const found of layouts(job, refusals(job), null, () => performance.now())) copies = found?.copies ?? copies;
   expect(EXAMPLE.placements).toHaveLength(copies);

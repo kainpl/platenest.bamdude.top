@@ -31,6 +31,7 @@ const job = (spacing: number): Job & { note: string } => ({
   // a bed with a free area takes no Sparrow, so nothing is fetched here
   bed: { width: 100, depth: 100, excluded: [[[0, 0], [5, 0], [5, 5]]] },
   spacing,
+  edge: 3,
   turn: 90,
   straighten: true,
   note: 'for the one who asked',
@@ -59,7 +60,7 @@ test('layouts come one after another until the search ends', async () => {
   expect(result.current.status).toBe('working');
   await start();
   const [worker] = FakeWorker.all;
-  expect(worker!.posted).toEqual([{ job: expect.objectContaining({ spacing: 2 }), module: null }]);
+  expect(worker!.posted).toEqual([{ job: expect.objectContaining({ spacing: 2, edge: 3 }), module: null }]);
   worker!.say({ kind: 'refused', refused: [null, 'too_tall'] });
   worker!.say({ kind: 'found', found: found(3) });
   worker!.say({ kind: 'found', found: found(4) });

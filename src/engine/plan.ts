@@ -1,5 +1,6 @@
 import { areaOf, type Bed, type Clock, DEFAULTS, faults, type Item, type Outline, type Placement, type Refusal, refusal, search, spread } from 'platenest';
 import { hullOf, standsAround, withWalls } from './corners.ts';
+import { within } from './skirt.ts';
 
 export const MAX_COPIES = 1000;
 export const MAX_PARTS = 50;
@@ -10,12 +11,17 @@ export interface Job {
   /** `count` is for a set in `fill` and for everything in `count`. */
   parts: readonly { outline: Outline; height: number; count: number }[];
   bed: Bed;
+  /** The strip along the edge of the bed that stays free, for the skirt of the profile. */
+  edge: number;
   spacing: number;
   /** By which steps a copy may be turned; 0 for not at all. */
   turn: 0 | 90 | 180;
   /** Starts from the turn that gives a part its smallest rectangle. Only with quarter turns. */
   straighten: boolean;
 }
+
+/** A job on the bed without that strip. */
+type Inner = Omit<Job, 'edge'>;
 
 /** `item` of a placement counts the parts of the job. */
 export interface Found {
@@ -27,20 +33,22 @@ export interface Found {
 export class UnsafeLayout extends Error {}
 
 const TURNS = { 0: [0], 90: [0, 90, 180, 270], 180: [0, 180] };
-const optionsOf = ({ spacing, turn, straighten }: Job) => ({ ...DEFAULTS, spacing, rotations: TURNS[turn], compact: straighten && turn === 90 });
+const optionsOf = ({ spacing, turn, straighten }: Inner) => ({ ...DEFAULTS, spacing, rotations: TURNS[turn], compact: straighten && turn === 90 });
 
 /** Why a part cannot be laid out, for each part; null when it can. */
 export function refusals(job: Job): (Refusal | null)[] {
-  return job.parts.map(({ outline, height }) => refusal(job.bed.excluded?.length ? hullOf(outline) : outline, height, job.bed, optionsOf(job)));
+  const bed = within(job.bed, job.edge);
+  return job.parts.map(({ outline, height }) => refusal(bed.excluded?.length ? hullOf(outline) : outline, height, bed, optionsOf(job)));
 }
 
 /** Ever better layouts of a job. null gives the caller a moment between two steps. */
 export function* layouts(
-  job: Job,
+  { edge, ...whole }: Job,
   refused: readonly (Refusal | null)[],
   module: WebAssembly.Module | null,
   clock: Clock,
 ): Generator<Found | null, void> {
+  const job = { ...whole, bed: within(whole.bed, edge) };
   const numbers = job.parts.flatMap((_, i) => (refused[i] === null ? [i] : []));
   if (numbers.length === 0) return;
   const items = numbers.map((i): Item => ({ outline: job.parts[i]!.outline, count: job.parts[i]!.count }));
@@ -48,14 +56,14 @@ export function* layouts(
   for (const plates of steps) {
     if (plates) for (const plate of new Set(plates)) if (faults(items, job.bed, job.spacing, plate).length > 0) throw new UnsafeLayout();
     yield plates && {
-      plates: plates.map((plate) => plate.map((placement) => ({ ...placement, item: numbers[placement.item]! }))),
+      plates: plates.map((plate) => plate.map(({ item, x, y, angle }) => ({ item: numbers[item]!, x: x + edge, y: y + edge, angle }))),
       copies: plates.reduce((sum, plate) => sum + plate.length, 0),
     };
   }
 }
 
 /** The densest plate: for `fill` that plate, for a number of one part as many of it as that takes. */
-function* dense(job: Job, items: readonly Item[], module: WebAssembly.Module | null, clock: Clock): Generator<Placement[][] | null, void> {
+function* dense(job: Inner, items: readonly Item[], module: WebAssembly.Module | null, clock: Clock): Generator<Placement[][] | null, void> {
   const wanted = job.mode === 'count' ? items[0]!.count : null;
   const set = wanted === null ? items : [{ ...items[0]!, count: 1 }];
   const inSet = set.reduce((sum, { count }) => sum + count, 0);
@@ -99,7 +107,7 @@ function repeated(plate: Placement[], wanted: number): Placement[][] {
   return rest === 0 ? full : [...full, plate.toSorted((a, b) => a.y - b.y || a.x - b.x).slice(0, rest)];
 }
 
-function* several(job: Job, items: readonly Item[]): Generator<Placement[][], void> {
+function* several(job: Inner, items: readonly Item[]): Generator<Placement[][], void> {
   const options = optionsOf(job);
   const hulls = items.map(({ outline }) => hullOf(outline));
   let best: Placement[][] | null = null;

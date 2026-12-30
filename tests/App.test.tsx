@@ -190,6 +190,19 @@ test('the form comes back with the page, the parts do not', async () => {
   expect(screen.queryByText('lid.stl')).toBeNull();
 });
 
+test('a printer whose profile draws a skirt keeps room for it, and the page says so', async () => {
+  await ready();
+  expect(screen.queryByText(/draws a skirt/)).toBeNull();
+  await choose('Maker', 'Creality');
+  await choose('Model', 'Ender-3 Max');
+  expect(await screen.findByText(/A strip of [\d.]+ mm along the edge stays free: .+ draws a skirt there\./)).toBeInTheDocument();
+  await add(stlFile('bracket.stl', bracket()));
+  await found(/^\d+ copies on a plate/);
+  // a corner of the first copy, with half the spacing beyond the strip
+  const [x] = /translate\(([\d.]+)/.exec(document.querySelector('use')!.getAttribute('transform')!)!.slice(1).map(Number);
+  expect(x).toBeGreaterThan(6);
+});
+
 test('files dropped anywhere on the page are added, and a part can be removed', async () => {
   await ready();
   const dataTransfer = { types: ['Files'], files: [stlFile('lid.stl', lid())] };

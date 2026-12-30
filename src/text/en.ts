@@ -106,6 +106,7 @@ export const en = {
     next: 'Next plate',
     view: (width: number, depth: number) => `${mm(width)} × ${mm(depth)} mm from above, the front at the bottom.`,
     hatched: 'Nothing can be printed on the hatched area.',
+    skirt: (edge: number) => `A strip of ${mm(edge)} mm along the edge stays free: the profile of this printer draws a skirt there.`,
     download: 'Download the project (.3mf)',
     preparing: 'Preparing the file…',
     notSaved: 'The file could not be made: the browser may be out of memory. Try smaller files.',
@@ -176,7 +177,7 @@ export const en = {
       {
         question: 'What does the layout not count?',
         answer:
-          'Brims, skirts, supports and the prime tower. Colours are left to you: every part gets the first filament, and you change that in the slicer. The page does not check whether a part stands well either, so choose its side yourself.',
+          'Brims, supports and the prime tower. A skirt does count: where the profile of a printer draws one, a strip along the edge stays free for it. Colours are left to you: every part gets the first filament, and you change that in the slicer. The page does not check whether a part stands well either, so choose its side yourself.',
       },
       {
         question: 'What is BamDude?',

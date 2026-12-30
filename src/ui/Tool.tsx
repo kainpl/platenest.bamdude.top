@@ -1,6 +1,8 @@
 import type { Refusal } from 'platenest';
 import { useMemo, useState } from 'react';
 import { MAX_COPIES } from '../engine/plan.ts';
+import { presetValues } from '../engine/settings.ts';
+import { skirtOf } from '../engine/skirt.ts';
 import { zoneOf } from '../engine/zone.ts';
 import { type Locale, texts } from '../text/index.ts';
 import { ModeChoice, Options } from './Options.tsx';
@@ -30,6 +32,7 @@ export function Tool({ locale }: { locale: Locale }) {
   const studioOnly = choice.model.studioOnly ?? false;
 
   const bed = useMemo(() => (machine ? zoneOf(machine, nozzle) : null), [machine, nozzle]);
+  const edge = useMemo(() => (file && machine ? skirtOf(presetValues(file, preset)) : 0), [file, machine, preset]);
   const job = useMemo((): PageJob | null => {
     if (!file || !bed || spacing === null || all.length === 0 || hasTooMany) return null;
     const items = all.flatMap(({ read, isReading }, i) => (read && !isReading && counts[i] ? [{ outline: read.outline, height: read.height, count: counts[i] }] : []));
@@ -38,13 +41,14 @@ export function Tool({ locale }: { locale: Locale }) {
       mode,
       parts: items,
       bed,
+      edge,
       spacing,
       turn,
       straighten,
       files: all.map(({ id, name }) => ({ id, name: name.replace(/\.stl$/i, '') })),
       printer: { file, preset, nozzle, studioOnly },
     };
-  }, [file, bed, preset, nozzle, studioOnly, spacing, turn, straighten, all, counts, hasTooMany, mode]);
+  }, [file, bed, edge, preset, nozzle, studioOnly, spacing, turn, straighten, all, counts, hasTooMany, mode]);
   const layout = useLayout(job);
   const refused = new Map<string, Refusal>(layout.refused.flatMap((refusal, i) => (refusal && layout.job ? [[layout.job.files[i]!.id, refusal]] : [])));
 
@@ -72,7 +76,7 @@ export function Tool({ locale }: { locale: Locale }) {
         />
         <Options t={t.options} values={form} onChange={change} />
       </form>
-      <Result t={t.result} locale={locale} layout={layout} bed={bed} waiting={waitsFor()} save={parts.files.save} />
+      <Result t={t.result} locale={locale} layout={layout} bed={bed} edge={edge} waiting={waitsFor()} save={parts.files.save} />
     </div>
   );
 }

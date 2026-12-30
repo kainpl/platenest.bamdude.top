@@ -46,9 +46,9 @@ export function startLayout(job: Job, onMessage: (message: LayoutMessage) => voi
     stop();
     onCrash();
   };
-  const { mode, parts, bed, spacing, turn, straighten } = job;
+  const { mode, parts, bed, edge, spacing, turn, straighten } = job;
   const post = (module: WebAssembly.Module | null) => {
-    if (!isOver) worker.postMessage({ job: { mode, parts, bed, spacing, turn, straighten }, module } satisfies LayoutRequest);
+    if (!isOver) worker.postMessage({ job: { mode, parts, bed, edge, spacing, turn, straighten }, module } satisfies LayoutRequest);
   };
   // Sparrow works on a plain rectangle only
   if (bed.allowed?.length || bed.excluded?.length) post(null);

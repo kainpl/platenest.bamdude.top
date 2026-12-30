@@ -20,6 +20,7 @@ const job = (values: Partial<PageJob> = {}): PageJob => ({
   mode: 'fill',
   parts: [{ outline, height: 10, count: 1 }],
   bed: { width: 256, depth: 256 },
+  edge: 0,
   spacing: 2,
   turn: 90,
   straighten: true,
@@ -37,7 +38,7 @@ const layout = (plates: Placement[][], values: Partial<LayoutState<PageJob>> = {
 });
 const save = vi.fn<(...asked: unknown[]) => Promise<Uint8Array>>();
 const show = (state: LayoutState<PageJob>, waiting: 'empty' | 'reading' | 'printer' | 'wrong' | null = null) => (
-  <Result t={texts.en.result} locale="en" layout={state} bed={null} waiting={waiting} save={save} />
+  <Result t={texts.en.result} locale="en" layout={state} bed={null} edge={0} waiting={waiting} save={save} />
 );
 const DOWNLOAD = /Download the project/;
 const user = userEvent.setup();
@@ -144,7 +145,7 @@ test.each([
 });
 
 test('the way to BamDude comes with a layout, in the language of the page', () => {
-  render(<Result t={texts.uk.result} locale="uk" layout={layout([plate(3)])} bed={null} waiting={null} save={save} />);
+  render(<Result t={texts.uk.result} locale="uk" layout={layout([plate(3)])} bed={null} edge={0} waiting={null} save={save} />);
   expect(screen.getByRole('link', { name: 'Познайомитися з BamDude' })).toHaveAttribute(
     'href',
     'https://bamdude.top/uk/?utm_source=platenest&utm_medium=tool&utm_campaign=result',
