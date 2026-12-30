@@ -5,6 +5,8 @@ on:
     branches: [dev]
   pull_request:
   workflow_dispatch:
+  # deploy.yml runs these checks and publishes what they have checked
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -30,3 +32,10 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
