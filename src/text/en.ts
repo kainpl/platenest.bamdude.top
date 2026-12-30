@@ -11,7 +11,8 @@ const orca = `OrcaSlicer ${listed.sources.orcaSlicer.slice(1)}`;
 
 export const en = {
   head: {
-    title: 'PlateNest – fit more STL parts on every build plate',
+    title: 'PlateNest – free online STL nesting for 3D printing',
+    card: 'Free STL nesting in the browser, for Bambu Studio and OrcaSlicer',
     description: 'Free nesting of STL parts by their real outline, right in the browser. Get a .3mf project for Bambu Studio or OrcaSlicer. No upload, no account.',
   },
   title: 'Fit more parts on every plate',
@@ -165,7 +166,12 @@ export const en = {
       { question: 'Is it free?', answer: 'Yes. There is no account and nothing to pay for. The source code is open under AGPL-3.0.' },
       {
         question: 'Where do my files go?',
-        answer: 'Nowhere. This browser tab reads them, lays them out and makes the project. The page may connect only to its own site, and it sets no cookies. The printer and the options you chose are remembered in this browser, your parts are not.',
+        answer: 'Nowhere. This browser tab reads them, lays them out and makes the project. The printer and the options you chose are remembered in this browser, your parts are not.',
+      },
+      {
+        question: 'Does the page count its visitors?',
+        answer:
+          'Yes. Cloudflare, which delivers the page, counts visits without cookies. Google Analytics starts only if you allow it, and then it sets cookies. You can change your answer at the bottom of the page. Neither of them gets your files or their names.',
       },
       {
         question: 'Why do more parts fit than in the slicer?',
@@ -196,6 +202,13 @@ export const en = {
           'A free print manager for Bambu Lab printers that runs on your own server. It looks after the queue, the filament stock and the print archive, and it makes such layouts there too. PlateNest comes from its authors.',
       },
     ],
+  },
+  consent: {
+    title: 'Visitor statistics',
+    text: 'May Google Analytics count how this page is used? It sets cookies. It never gets your files or their names.',
+    yes: 'Allow',
+    no: 'Do not allow',
+    change: 'Visitor statistics',
   },
   footer: {
     source: 'Source code',
