@@ -1,9 +1,19 @@
+import listed from '../ui/makers.json';
+
 /** 1.5 and not 1.50, one digit at most. */
 const mm = (number: number) => String(Math.round(number * 10) / 10);
 
 const copies = (count: number) => (count === 1 ? '1 copy' : `${count} copies`);
 
+const { models, makers } = listed;
+const studio = `Bambu Studio ${listed.sources.bambuStudio.slice(1)}`;
+const orca = `OrcaSlicer ${listed.sources.orcaSlicer.slice(1)}`;
+
 export const en = {
+  head: {
+    title: 'PlateNest – fit more STL parts on every build plate',
+    description: 'Free nesting of STL parts by their real outline, right in the browser. Get a .3mf project for Bambu Studio or OrcaSlicer. No upload, no account.',
+  },
   title: 'Fit more parts on every plate',
   lead: 'Drop your STL files. PlateNest nests them by their real outline and gives you a project for Bambu Studio or OrcaSlicer.',
   privacy: 'Your files stay in this browser. Nothing is uploaded.',
@@ -110,5 +120,76 @@ export const en = {
     meet: 'Meet BamDude',
     noneFits: 'None of these parts fits this printer. The reason is next to each part.',
     setTooLarge: 'One full set does not fit on a plate. Choose “This many copies”.',
+  },
+  about: {
+    what: {
+      title: 'What it does',
+      text: 'PlateNest fills build plates with copies of your STL parts. It turns the copies and fits them into each other’s free corners, by the outline the parts really have from above. You get a project with every copy in its place, ready to slice.',
+    },
+    how: {
+      title: 'How to use it',
+      steps: [
+        { title: 'Add your STL files', text: 'One part or a whole set. If a part does not lie in the file the way it should be printed, turn it in the list.' },
+        { title: 'Choose the printer', text: 'The size of the plate, the areas it cannot print on and the height come from the slicers’ own presets. The layout starts by itself.' },
+        { title: 'Download the project', text: 'Open the .3mf in Bambu Studio or OrcaSlicer, check the filament and slice.' },
+      ],
+    },
+    example: {
+      title: (ours: number, theirs: number) => `${ours} brackets on a plate instead of ${theirs}`,
+      text: 'An L-shaped bracket of 60 × 50 mm on a Bambu Lab P1S with a 0.4 mm nozzle, 2 mm between the parts everywhere. For the slicers this is the best plate of several runs of their automatic arrangement, with turning allowed.',
+      layout: 'Laid out by',
+      copies: 'Copies on a plate',
+      picture: (count: number) => `Plate of a P1S with ${count} brackets nested into each other`,
+      boxes: 'Plain shapes gain little: the same plate holds 35 boxes of 40 × 40 mm here, 35 in OrcaSlicer and 30 in Bambu Studio.',
+      measured: 'Measured on 30 December 2026 with the slicers’ command line: --arrange 1 --allow-rotations.',
+    },
+    printers: {
+      title: 'Printers',
+      text: `${models} models of ${makers.length} makers. The presets of Bambu Lab printers come from ${studio}, all the others from ${orca}.`,
+      missing: 'Belt printers are not in the list, because they have no plates. Neither are printers whose preset names no process or filament to start with.',
+    },
+    questionsTitle: 'Questions',
+    questions: [
+      { question: 'Is it free?', answer: 'Yes. There is no account and nothing to pay for. The source code is open under AGPL-3.0.' },
+      {
+        question: 'Where do my files go?',
+        answer: 'Nowhere. This browser tab reads them, lays them out and makes the project. The page may connect only to its own site, and it sets no cookies.',
+      },
+      {
+        question: 'Why do more parts fit than in the slicer?',
+        answer:
+          'The automatic arrangement of both slicers sees a part as its convex hull, as if a rubber band were stretched around it. PlateNest uses the real outline with its holes, so a part can lie in the notch or the hole of another one. Parts without notches gain little.',
+      },
+      {
+        question: 'Can the parts fuse together?',
+        answer:
+          'The spacing you set stays between the copies, 2 mm if you change nothing, and every layout is checked once more before you see it. Brims and supports are not counted: if you use them, raise the spacing. Print all parts together, layer by layer. For printing them one by one there is no room between them for the print head.',
+      },
+      {
+        question: 'Which slicers and printers does it work with?',
+        answer: `Bambu Studio and OrcaSlicer open the project. The list has ${models} printer models of ${makers.length} makers, from the presets of ${studio} and ${orca}.`,
+      },
+      {
+        question: 'What is in the project?',
+        answer: 'Your parts with their names, the plates with every copy in its place, and the process and filament presets the printer starts with. There is no G-code in it yet: the slicer makes that.',
+      },
+      {
+        question: 'What does the layout not count?',
+        answer:
+          'Brims, skirts, supports and the prime tower. Colours are left to you: every part gets the first filament, and you change that in the slicer. The page does not check whether a part stands well either, so choose its side yourself.',
+      },
+      {
+        question: 'What is BamDude?',
+        answer:
+          'A free print manager for Bambu Lab printers that runs on your own server. It looks after the queue, the filament stock and the print archive, and it makes such layouts there too. PlateNest comes from its authors.',
+      },
+    ],
+  },
+  footer: {
+    source: 'Source code',
+    licence: 'Licence: AGPL-3.0',
+    engine: 'The layout engine, platenest:',
+    presets: `Printer presets from ${studio} and ${orca}, both under AGPL-3.0.`,
+    independent: 'PlateNest is not connected with Bambu Lab, OrcaSlicer or any maker of printers.',
   },
 };

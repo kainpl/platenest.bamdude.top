@@ -6,6 +6,7 @@ import { projectSettings } from '../engine/settings.ts';
 import type { Dictionary, Locale } from '../text/index.ts';
 import type { Files } from '../worker/files.ts';
 import type { PageJob } from './job.ts';
+import { toBamDude } from './links.ts';
 import { PlateView } from './PlateView.tsx';
 import type { LayoutState } from './useLayout.ts';
 
@@ -83,7 +84,7 @@ export function Result({ t, locale, layout: { status, found, refused, job, enoug
           <aside className="mt-8 border-t border-line pt-6">
             <p className="max-w-prose">{t.bamdude}</p>
             <a
-              href={`https://bamdude.top/${locale === 'uk' ? 'uk/' : ''}?utm_source=platenest&utm_medium=tool&utm_campaign=result`}
+              href={toBamDude(locale, 'result')}
               className="mt-2 inline-block font-semibold text-accent underline underline-offset-4"
             >
               {t.meet}

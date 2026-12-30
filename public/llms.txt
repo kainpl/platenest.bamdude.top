@@ -1,0 +1,23 @@
+# PlateNest
+
+> A free page that lays STL parts out on the build plates of a 3D printer, right in the browser, and gives back a .3mf project for Bambu Studio or OrcaSlicer. It nests parts by their real outline, holes included. No account and no upload: the files stay in the browser tab. Open source (AGPL-3.0), in English and Ukrainian.
+
+## What it does
+
+- Reads binary and text STL files, up to 100 MB each and up to 50 different parts together.
+- Fills one plate with as many copies as fit, or spreads a given number of copies (up to 1000) over as few plates as possible. Several parts can make a set, and then only whole sets are placed.
+- Keeps the spacing between copies that was asked for, 2 mm by default; turns the parts by 90°, only by 180° or not at all.
+- Knows the plate, the blocked areas and the height of the printers in the presets of Bambu Studio and OrcaSlicer, belt printers excepted.
+- Saves a project with every copy in its place and with the process and filament presets the printer starts with. The slicer makes the G-code.
+
+## What it does not do
+
+- It does not count brims, skirts, supports or the prime tower.
+- It does not slice, repair a mesh or choose the side a part stands on.
+
+## Links
+
+- Page: https://platenest.bamdude.top/ (English), https://platenest.bamdude.top/uk/ (Ukrainian)
+- Source code: https://github.com/kainpl/platenest.bamdude.top
+- The layout engine, platenest, for Python and JavaScript: https://github.com/kainpl/platenest and https://www.npmjs.com/package/platenest
+- BamDude, the self-hosted print manager for Bambu Lab printers it comes from: https://bamdude.top

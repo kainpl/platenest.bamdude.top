@@ -8,3 +8,4 @@ dist/
 .idea/
 .superpowers/
 .playwright-mcp/
+dist-server/

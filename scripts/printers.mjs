@@ -154,6 +154,9 @@ const write = (name, value) => writeFileSync(join(OUT, name), `${JSON.stringify(
 for (const { maker, file } of cuts) write(maker.file, file);
 const sources = { bambuStudio: versionOf(options.studio), orcaSlicer: versionOf(options.orca) };
 write('index.json', { sources, makers: cuts.map(({ maker }) => maker) });
+// for the text under the tool, which is there before the list is loaded
+const listed = { sources, models: cuts.reduce((sum, { maker }) => sum + maker.models.length, 0), makers: cuts.map(({ maker }) => maker.name) };
+writeFileSync(new URL('../src/ui/makers.json', import.meta.url), `${JSON.stringify(listed, null, 2)}\n`);
 
 const count = cuts.reduce((sum, { file }) => sum + Object.keys(file.presets).length, 0);
 console.log(`${cuts.length} makers, ${count} presets, ${skipped.length} left out`);
