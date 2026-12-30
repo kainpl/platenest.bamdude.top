@@ -23,7 +23,7 @@ The runner takes jobs from `main` only. To go back to an older release, revert o
 
 ## Setting it up, once
 
-The server is an Ubuntu with nginx 1.25.1 or newer, rsync, and certbot with its nginx plugin (`python3-certbot-nginx`).
+The server is an Ubuntu with nginx 1.25.1 or newer from nginx.org, which reads `/etc/nginx/conf.d/*.conf`, rsync, and certbot with its nginx plugin (`python3-certbot-nginx`).
 
 **1. Cloudflare.** An `A` record `platenest` with the address of the server, proxied. SSL/TLS mode *Full (strict)*. Nothing that puts a script of its own into the page: Rocket Loader and the automatic Web Analytics stay off, the policy of the site blocks them anyway.
 
@@ -43,9 +43,8 @@ sudo certbot certonly --nginx --deploy-hook "systemctl reload nginx" -d platenes
 **4. nginx.** Again after every change of `nginx.conf`:
 
 ```bash
-sudo curl -fsSL -o /etc/nginx/sites-available/platenest.bamdude.top \
+sudo curl -fsSL -o /etc/nginx/conf.d/platenest.bamdude.top.conf \
   https://raw.githubusercontent.com/kainpl/platenest.bamdude.top/dev/deploy/nginx.conf
-sudo ln -sf /etc/nginx/sites-available/platenest.bamdude.top /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
