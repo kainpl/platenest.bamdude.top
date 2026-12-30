@@ -1,1 +1,24 @@
-{}
+{
+  "Anycubic Kobra Max 0.4 nozzle": "extrusion is relative and nothing resets the extruder at a new layer (no \"G92 E0\")",
+  "Anycubic Kobra Plus 0.4 nozzle": "extrusion is relative and nothing resets the extruder at a new layer (no \"G92 E0\")",
+  "Anycubic Vyper 0.4 nozzle": "extrusion is relative and nothing resets the extruder at a new layer (no \"G92 E0\")",
+  "Dremel 3D40 0.4 nozzle": "extrusion is absolute, but \"G92 E0\" stands before every new layer",
+  "Dremel 3D45 0.4 nozzle": "extrusion is absolute, but \"G92 E0\" stands before every new layer",
+  "E3NG v1.2S - 0.2 nozzle": "firmware retraction and wiping are both on",
+  "E3NG v1.2S - 0.3 nozzle": "firmware retraction and wiping are both on",
+  "E3NG v1.2S - 0.4 nozzle": "firmware retraction and wiping are both on",
+  "E3NG v1.2S - 0.5 nozzle": "firmware retraction and wiping are both on",
+  "E3NG v1.2S - 0.6 nozzle": "firmware retraction and wiping are both on",
+  "LONGER LK10 (0.2 nozzle)": "the layer of its standard process is as high as the line is wide",
+  "LONGER LK10 Plus (0.2 nozzle)": "the layer of its standard process is as high as the line is wide",
+  "Raise3D Pro3 Plus 0.4 nozzle (Dual)": "extrusion is relative and nothing resets the extruder at a new layer (no \"G92 E0\")",
+  "Raise3D Pro3 Plus 0.4 nozzle (Left)": "extrusion is relative and nothing resets the extruder at a new layer (no \"G92 E0\")",
+  "Raise3D Pro3 Plus 0.4 nozzle (Right)": "extrusion is relative and nothing resets the extruder at a new layer (no \"G92 E0\")",
+  "Snapmaker U1 (0.4+0.6 nozzle)": "bridges are as wide as the larger nozzle, wider than the smaller one",
+  "VIRTU E3 - 0.2 nozzle": "firmware retraction and wiping are both on",
+  "VIRTU E3 - 0.3 nozzle": "firmware retraction and wiping are both on",
+  "VIRTU E3 - 0.4 nozzle": "firmware retraction and wiping are both on",
+  "VIRTU E3 - 0.5 nozzle": "firmware retraction and wiping are both on",
+  "VIRTU E3 - 0.6 nozzle": "firmware retraction and wiping are both on",
+  "Wanhao D12-300 0.4 nozzle": "extrusion is relative and nothing resets the extruder at a new layer (no \"G92 E0\")"
+}

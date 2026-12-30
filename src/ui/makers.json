@@ -3,7 +3,7 @@
     "bambuStudio": "v02.09.02.65",
     "orcaSlicer": "v2.5.5"
   },
-  "models": 454,
+  "models": 445,
   "makers": [
     "Bambu Lab",
     "Anker",
@@ -53,7 +53,6 @@
     "Raise3D",
     "RatRig",
     "re3D",
-    "RH3D",
     "RolohaunDesign",
     "SecKit",
     "SeeMeCNC",

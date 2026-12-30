@@ -10,7 +10,7 @@ const model = (maker: string, name: string) => index.makers.find((m) => m.name =
 
 test('Bambu Lab comes first and the makers are all there', () => {
   expect(index.makers[0]).toMatchObject({ name: 'Bambu Lab', file: 'bambu-lab.json', slicer: 'bambu' });
-  expect(index.makers.length).toBeGreaterThanOrEqual(66);
+  expect(index.makers.length).toBeGreaterThanOrEqual(65);
   expect(index.sources).toEqual({ bambuStudio: 'v02.09.02.65', orcaSlicer: 'v2.5.5' });
 });
 
